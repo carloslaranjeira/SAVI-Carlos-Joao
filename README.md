@@ -48,22 +48,23 @@ python savi/extra_fotometria.py --scene <cena> --visualize
 python savi/parte2_segmentacao.py --scene <cena> --visualize
 python savi/parte3_ajuste.py --scene <cena> --visualize                  # escreve o result.json
 python savi/avaliador.py --scene <cena> --num_boxes 3                    # compara com o ground truth (avaliacao.md)
-python run_test.py --pull <repositório das cenas> --git --push <repositório dos resultados>   # dia do teste
+python run_test.py --pull --git                                          # dia do teste: pergunta o repositório das cenas
 ```
 
-No dia do teste indicamos sempre dois repositórios, que podem ser diferentes: o do **pull**, de onde vêm as cenas
-(`--pull`), e o do **push**, para onde vão os resultados (`--push`, com `--git`; se faltar, o `run_test.py` pergunta-o
-antes de começar). Antes do push, o histórico do repositório do push é juntado ao nosso com `git merge -s ours`
-(fica sempre o nosso código), para o push não ser recusado quando os dois repositórios têm históricos diferentes.
+No dia do teste, o repositório do **pull** (de onde vêm as cenas) é perguntado: `--pull` sem link faz o
+`run_test.py` pedi-lo antes de começar (ou `--pull <link>`). O do **push** (para onde vão os resultados, com `--git`)
+é sempre o nosso, [SAVI-Carlos-Joao](https://github.com/carloslaranjeira/SAVI-Carlos-Joao). Se o repositório do push
+tiver o nosso histórico, o push é o normal; se tiver outro histórico, vai um commit com o nosso conteúdo por cima do
+último commit de lá, para não enviar o nosso histórico inteiro (as cenas de todos os testes, ~3 GB).
 
 **Comandos git do dia do teste** (PowerShell, na pasta principal; também em `comandos git.txt`). O teste é publicado
 com um commit que só tem `cenas_teste/` e `ENUNCIADO_TESTE.md`; por isso o merge usa `-s ours`, que fica com o nosso
 código, e depois vão-se buscar só as cenas e o enunciado.
 
 ```
-# 0. Repositório do pull (cenas) e do push (resultados): podem ser diferentes
-$repo_pull = "<link do repositório das cenas>"
-$repo_push = "<link do repositório dos resultados>"
+# 0. Repositório do pull (cenas do teste): perguntado. Repositório do push (resultados): sempre o SAVI-Carlos-Joao
+$repo_pull = Read-Host "Link do repositório do PULL (cenas do teste)"
+$repo_push = "https://github.com/carloslaranjeira/SAVI-Carlos-Joao.git"
 $teste = 23
 
 # 1. Guardar o código que ainda não está em commit
@@ -82,19 +83,19 @@ Remove-Item -Recurse -Force test -ErrorAction SilentlyContinue
 Copy-Item -Recurse cenas_teste test
 python run_test.py
 
-# 4. Guardar o código, o README e os resultados
-git add savi run_test.py README.md docs results_test cenas_teste ENUNCIADO_TESTE.md
+# 4. Guardar a pasta completa (código, README, docs, cenas e resultados) num commit
+git add -A
 git commit -m "Resultados do teste $teste"
 
-# 5. Push: juntar o histórico do repositório do push (fica o nosso código) e enviar
+# 5. Push da pasta completa para o SAVI-Carlos-Joao (só o conteúdo, por cima do que lá está)
 git fetch $repo_push main
-git merge -s ours --allow-unrelated-histories FETCH_HEAD -m "Junta o histórico de $repo_push"
-git push $repo_push HEAD:main
+git push $repo_push "$(git commit-tree 'HEAD^{tree}' -p FETCH_HEAD -m "Resultados do teste $teste"):refs/heads/main"
 ```
 
-Se o repositório do push estiver vazio, o `git fetch` do passo 5 dá erro e salta-se o merge. Atenção: o `-s ours`
-ignora tudo o que estiver no outro repositório, incluindo código de um colega; nesse caso, fazer antes um merge
-normal.
+O passo 5 envia só o conteúdo da pasta, por cima do último commit do SAVI-Carlos-Joao: um `git push` normal
+tentava enviar o nosso histórico inteiro (as cenas de todos os testes, ~3 GB). Atenção: o `-s ours` do
+passo 2 ignora tudo o que estiver no repositório do pull, incluindo código de um colega; nesse caso, fazer antes um
+merge normal.
 
 Cada parte lê o que a anterior gravou em `<cena>/partes/`. As partes nunca leem o `ground_truth.json`: só o
 avaliador o usa. O código está em `savi/`; em `docs/` estão as figuras deste relatório, os scripts das experiências

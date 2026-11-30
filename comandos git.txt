@@ -4,9 +4,9 @@
 # do teste. ATENÇÃO: "-s ours" ignora TUDO o que estiver nesse repositório, incluindo commits de código de
 # um colega; se alguém tiver feito push de código, fazer primeiro um merge normal.
 
-# 0. ANTES DE TUDO: indicar o repositório do PULL (de onde vêm as cenas) e o do PUSH (para onde vão os
-#    resultados). Podem ser o mesmo ou dois diferentes. E o número do teste (só para as mensagens dos commits).
-$repo_pull = "https://github.com/carloslaranjeira/Trab1_Carlos_Jo-o.git"
+# 0. ANTES DE TUDO: o repositório do PULL (de onde vêm as cenas do teste) é PERGUNTADO; o do PUSH (para onde
+#    vão os resultados) é sempre o SAVI-Carlos-Joao. E o número do teste (só para as mensagens dos commits).
+$repo_pull = Read-Host "Link do repositório do PULL (cenas do teste)"
 $repo_push = "https://github.com/carloslaranjeira/SAVI-Carlos-Joao.git"
 $teste = 23
 
@@ -16,28 +16,28 @@ git add savi run_test.py README.md requirements.txt docs simulator/configs
 git commit -m "Código antes do teste $teste"
 
 # 2. PULL: ir buscar o teste ao repositório do pull e juntá-lo, ficando com o nosso código
+
 git fetch $repo_pull main
 git merge -s ours --allow-unrelated-histories FETCH_HEAD -m "Junta o teste $teste"
 git rm -r -q --ignore-unmatch cenas_teste ENUNCIADO_TESTE.md results_test
 git checkout FETCH_HEAD -- cenas_teste ENUNCIADO_TESTE.md
 
 # 3. Pôr as cenas em test/ e correr o programa (pede o número real de caixas no fim de cada cena)
+
 Remove-Item -Recurse -Force test -ErrorAction SilentlyContinue
 Copy-Item -Recurse cenas_teste test
 python run_test.py
-#    (em alternativa, o run_test.py faz o pull e o push sozinho, um push por cena:
-#     python run_test.py --pull $repo_pull --git --push $repo_push)
 
-# 4. Guardar o código, o README e os resultados (results_test/<cena>/result.json)
-git add savi run_test.py README.md docs results_test cenas_teste ENUNCIADO_TESTE.md
+
+# 4. Guardar a pasta completa (código, README, docs, cenas e resultados) num commit
+
+git add -A
 git commit -m "Resultados do teste $teste"
 
-# 5. PUSH: juntar o histórico do repositório do push (fica o nosso código; se o repositório do push estiver
-#    vazio, o fetch dá erro e salta-se o merge) e enviar
-git fetch $repo_push main
-git merge -s ours --allow-unrelated-histories FETCH_HEAD -m "Junta o histórico de $repo_push"
-git push $repo_push HEAD:main
+# 5. PUSH da pasta completa para o SAVI-Carlos-Joao
 
+git fetch $repo_push main
+git push $repo_push "$(git commit-tree 'HEAD^{tree}' -p FETCH_HEAD -m "Resultados do teste $teste"):refs/heads/main"
 
 # Ver novamente janelas interpretador
 python run_test.py --ver cena_1

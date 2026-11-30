@@ -2,10 +2,10 @@
 """Dia da apresentação: corre o sistema em TODAS as cenas de uma pasta, uma de cada vez.
 
 Utilização:
-    python run_test.py --pull <repositório das cenas>    # copia as cenas desse repositório para test/ e corre
+    python run_test.py --pull --git     # dia do teste: pergunta o repositório das cenas, corre e faz push
+    python run_test.py --pull <link>    # copia as cenas desse repositório para test/ e corre
     python run_test.py              # corre todas as cenas que já estão em test/
-    python run_test.py --git --push <repositório dos resultados>   # e faz commit + push depois de cada cena
-    python run_test.py --pull <repositório A> --git --push <repositório B>   # pull de A, push para B
+    python run_test.py --git        # e faz commit + push depois de cada cena (para o SAVI-Carlos-Joao)
     python run_test.py --redo       # volta a correr cenas que já têm resultado
     python run_test.py --sem_janelas   # não abre janelas
     python run_test.py --ver cena_1    # volta a abrir as janelas de uma cena já feita (não recalcula nada)
@@ -32,11 +32,11 @@ segundo processo (python run_test.py --janelas ...), por isso pode ver-se, por e
 fechar as janelas das cenas 1 e 2, e o programa continua enquanto estão abertas. As vistas não são
 gravadas em ficheiros: a única imagem em results_test/<cena>/ é o top_view.png.
 
-Repositórios: o repositório do PULL (de onde vêm as cenas, --pull) e o do PUSH (para onde vão os resultados,
---push) indicam-se sempre e podem ser diferentes. Com --git e sem --push, o programa pergunta o repositório
-do push antes de começar. Antes do primeiro push, o histórico do repositório do push é juntado com
-'git merge -s ours' (fica sempre o nosso código), para o push não ser recusado quando os dois repositórios
-têm históricos diferentes.
+Repositórios: o do PULL (de onde vêm as cenas do teste) é perguntado: --pull sem link pede-o antes de
+começar (ou --pull <link>). O do PUSH (para onde vão os resultados, com --git) é sempre o nosso,
+SAVI-Carlos-Joao (PUSH_REPOSITORY; --push <link> só para usar outro). Se o repositório do push tiver o nosso histórico, o push é o normal; se tiver
+outro histórico (ou estiver vazio), vai um commit com o nosso conteúdo por cima do que lá está, para não
+enviar o nosso histórico inteiro (o nosso histórico local não muda).
 
 Pensado para não perder resultados:
     - um erro numa cena não pára as outras (fica registado e passa-se à seguinte);
@@ -65,6 +65,8 @@ sys.path.insert(0, str(FOLDER / "savi"))
 
 # Pedidos de janelas para o processo das janelas: na pasta temporária do sistema (não aparecem no trabalho)
 WINDOWS_FOLDER = Path(tempfile.gettempdir()) / "SAVIBoxes_janelas"
+# Repositório para onde vão SEMPRE os resultados (push); o do pull (cenas do teste) é perguntado
+PUSH_REPOSITORY = "https://github.com/carloslaranjeira/SAVI-Carlos-Joao.git"
 
 
 def natural_key(path):
@@ -128,23 +130,31 @@ def git(*args):
     return subprocess.run(["git", *args], cwd=FOLDER, capture_output=True, text=True)
 
 
-def git_join_history(url, branch="main"):
-    """Junta o histórico do repositório do push ao nosso, sem mudar nenhum ficheiro (merge -s ours).
+def commit_to_push(url, message, branch="main"):
+    """Escolhe o commit a enviar para o repositório do push, sem nunca enviar o histórico inteiro de outro
+    repositório (o nosso tem as cenas de todos os testes: ~3 GB).
 
-    Se o repositório do push não for o do pull (ou se alguém lá tiver posto um commit), o histórico dele
-    não está no nosso e o push seria recusado. O 'merge -s ours' acrescenta esse histórico e fica com o
-    NOSSO código. Um repositório vazio (sem o ramo) não tem histórico: não há nada a juntar.
+    1. 'git fetch' do ramo do repositório do push (FETCH_HEAD = o que lá está);
+    2. se esse commit já faz parte do nosso histórico (o repositório do push é o do pull), o push é o normal:
+       HEAD, e só vão os commits novos;
+    3. se o histórico for outro, cria um commit com o NOSSO conteúdo (a árvore de HEAD) POR CIMA do último
+       commit de lá (git commit-tree): o push só envia os ficheiros novos e o histórico de lá fica;
+    4. repositório vazio (o fetch falha): um commit só com o nosso conteúdo, sem pai.
+    O nosso histórico local não muda. Saída: o commit a enviar (ou None se algo falhar).
     """
     fetched = git("fetch", url, branch)
     if fetched.returncode != 0:
-        print(f"  [git] {url} ainda não tem o ramo {branch} (repositório vazio?): o push cria-o")
-        return True
-    merged = git("merge", "-s", "ours", "--allow-unrelated-histories", "FETCH_HEAD", "-m",
-                 f"Junta o histórico de {url} (fica o nosso código)")
-    if merged.returncode != 0:
-        print(f"  [git] não foi possível juntar o histórico de {url}:\n{merged.stdout}{merged.stderr}")
-        return False
-    return True
+        print(f"  [git] {url} não tem o ramo {branch} (repositório vazio?): vai um commit só com o conteúdo atual")
+        parents = []
+    elif git("merge-base", "--is-ancestor", "FETCH_HEAD", "HEAD").returncode == 0:
+        return "HEAD"
+    else:
+        parents = ["-p", "FETCH_HEAD"]
+    made = git("commit-tree", "HEAD^{tree}", *parents, "-m", message)
+    if made.returncode != 0:
+        print(f"  [git] 'git commit-tree' falhou:\n{made.stdout}{made.stderr}")
+        return None
+    return made.stdout.strip()
 
 
 def git_push(output, message, url, branch="main"):
@@ -159,11 +169,12 @@ def git_push(output, message, url, branch="main"):
         if result.returncode != 0:
             print(f"  [git] 'git commit' falhou:\n{result.stdout}{result.stderr}")
             return False
-    if not git_join_history(url, branch):
+    commit = commit_to_push(url, message, branch)
+    if commit is None:
         return False
-    result = git("push", url, f"HEAD:{branch}")
+    result = git("push", url, f"{commit}:refs/heads/{branch}")
     if result.returncode != 0:
-        print(f"  [git] 'git push {url} HEAD:{branch}' falhou:\n{result.stdout}{result.stderr}")
+        print(f"  [git] 'git push {url}' falhou:\n{result.stdout}{result.stderr}")
         return False
     print(f"  [git] resultados enviados para {url}")
     return True
@@ -393,12 +404,13 @@ def main_test():
     parser.add_argument("--scenes", default=str(FOLDER / "test"), help="pasta com as cenas")
     parser.add_argument("--output", default=str(FOLDER / "results_test"), help="pasta dos resultados")
     parser.add_argument("--git", action="store_true",
-                        help="commit + push depois de cada cena, para o repositório --push (perguntado se faltar)")
+                        help="commit + push depois de cada cena, para o repositório do push (SAVI-Carlos-Joao)")
     parser.add_argument("--redo", action="store_true", help="volta a correr cenas que já têm resultado")
-    parser.add_argument("--pull", "--download", dest="pull", metavar="URL",
-                        help="repositório do PULL: copia primeiro as cenas deste repositório GitHub para --scenes")
-    parser.add_argument("--push", metavar="URL",
-                        help="repositório do PUSH: para onde vão os resultados com --git (pode ser outro que o do pull)")
+    parser.add_argument("--pull", "--download", dest="pull", metavar="URL", nargs="?", const="",
+                        help="repositório do PULL: copia primeiro as cenas deste repositório GitHub para --scenes "
+                             "(--pull sem link: o link é perguntado)")
+    parser.add_argument("--push", metavar="URL", default=PUSH_REPOSITORY,
+                        help=f"repositório do PUSH, com --git (por omissão: {PUSH_REPOSITORY})")
     parser.add_argument("--sem_janelas", action="store_true", help="não abre janelas")
     parser.add_argument("--sem_readme", action="store_true",
                         help="não reescreve a secção dos resultados do README.md no fim")
@@ -423,14 +435,12 @@ def main_test():
         windows.finish()
         print("As janelas ficam abertas até serem fechadas (setas <- -> mudam de vista).")
         return
-    # Repositórios do pull e do push: indicados sempre, e podem ser diferentes
-    push_url = None
-    if args.push and not args.git:
-        print("Aviso: --push sem --git não envia nada (acrescente --git para fazer o push)")
-    if args.git:
-        push_url = repository_url(args.push or input("Repositório para o PUSH dos resultados (link do GitHub): "))
-        if not push_url:
-            raise SystemExit("Sem repositório para o push: indique-o com --push <link> (ou corra sem --git)")
+    # Repositório do pull: perguntado (--pull sem link). Repositório do push: sempre o SAVI-Carlos-Joao
+    if args.pull == "":
+        args.pull = repository_url(input("Link do repositório do PULL (cenas do teste): "))
+        if not args.pull:
+            raise SystemExit("Sem repositório do pull: indique o link (ou corra sem --pull, com as cenas em test/)")
+    push_url = repository_url(args.push) if args.git else None
     print(f"Repositório do pull: {repository_url(args.pull) if args.pull else '(nenhum: usa as cenas que já estão em ' + str(scenes_dir) + ')'}")
     print(f"Repositório do push: {push_url or '(nenhum: sem --git, não faz push)'}")
     if args.pull:
