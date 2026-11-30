@@ -5,20 +5,19 @@
 # um colega; se alguém tiver feito push de código, fazer primeiro um merge normal.
 
 # 0. ANTES DE TUDO: o repositório do PULL (de onde vêm as cenas do teste) é PERGUNTADO; o do PUSH (para onde
-#    vão os resultados) é sempre o SAVI-Carlos-Joao. E o número do teste (só para as mensagens dos commits).
+#    vão os resultados) é sempre o SAVI-Carlos-Joao.
 $repo_pull = Read-Host "Link do repositório do PULL (cenas do teste)"
 $repo_push = "https://github.com/carloslaranjeira/SAVI-Carlos-Joao.git"
-$teste = 23
 
 # 1. Guardar o trabalho que ainda não está em commit (se não houver nada, o commit só avisa "nothing to commit")
 git switch main
 git add savi run_test.py README.md requirements.txt docs simulator/configs
-git commit -m "Código antes do teste $teste"
+git commit -m "Atualiza o código"
 
 # 2. PULL: ir buscar o teste ao repositório do pull e juntá-lo, ficando com o nosso código
 
 git fetch $repo_pull main
-git merge -s ours --allow-unrelated-histories FETCH_HEAD -m "Junta o teste $teste"
+git merge -s ours --allow-unrelated-histories FETCH_HEAD -m "Junta as cenas"
 git rm -r -q --ignore-unmatch cenas_teste ENUNCIADO_TESTE.md results_test
 git checkout FETCH_HEAD -- cenas_teste ENUNCIADO_TESTE.md
 
@@ -32,12 +31,12 @@ python run_test.py
 # 4. Guardar a pasta completa (código, README, docs, cenas e resultados) num commit
 
 git add -A
-git commit -m "Resultados do teste $teste"
+git commit -m "Resultados"
 
 # 5. PUSH da pasta completa para o SAVI-Carlos-Joao
 
 git fetch $repo_push main
-git push $repo_push "$(git commit-tree 'HEAD^{tree}' -p FETCH_HEAD -m "Resultados do teste $teste"):refs/heads/main"
+git push $repo_push "$(git commit-tree 'HEAD^{tree}' -p FETCH_HEAD -m "Resultados"):refs/heads/main"
 
 # Ver novamente janelas interpretador
 python run_test.py --ver cena_1
