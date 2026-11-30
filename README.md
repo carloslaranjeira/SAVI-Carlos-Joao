@@ -450,7 +450,7 @@ castanho), sem correção o desvio b de cada imagem mistura as duas caixas e o k
 
 
 <!-- RESULTADOS:INICIO -->
-_Resultados obtidos pelo nosso sistema nas cenas do teste (`results_test/`, 2026-11-30 10:44); secção gerada pelo `run_test.py`._
+_Resultados obtidos pelo nosso sistema nas cenas do teste (`results_test/`, 2026-11-30 11:18); secção gerada pelo `run_test.py`._
 
 5 cenas; 5 com ground truth; 2 com Exposure changes (cena_3, cena_5).
 
@@ -518,9 +518,9 @@ Custo da otimização em cada iteração, em todas as cenas (a iteração 0 é a
 
 ![Custo em cada iteração](docs/teste/parte3_custo.png)
 
-Erros da otimização em cada caixa verdadeira (associação pelo IoU 3D, com as simetrias da caixa; dL, dW, dH = estimado − verdadeiro) e IoU 3D dos dois métodos:
+Erros da otimização em cada caixa verdadeira (associação pelo IoU 3D, com as simetrias da caixa; dL, dW, dH = estimado − verdadeiro) e IoU 3D dos dois métodos. O n.º da caixa (0, 1, 2, ...) é o número de cada caixa verdadeira da cena, pela ordem do `ground_truth.json`:
 
-| cena | iterações | caixa | posição (mm) | altura z (mm) | yaw (°) | dL (mm) | dW (mm) | dH (mm) | IoU otimização | IoU bounding box |
+| cena | iterações | n.º da caixa | posição (mm) | altura z (mm) | yaw (°) | dL (mm) | dW (mm) | dH (mm) | IoU otimização | IoU bounding box |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `cena_1` | 12 | 0 | 1.8 | 0.0 | 0.11 | -3.6 | 1.4 | -0.0 | **0.976** | 0.918 |
 | `cena_1` |  | 1 | 1.7 | 0.0 | 0.01 | -2.9 | 1.6 | -0.4 | **0.972** | 0.572 |
