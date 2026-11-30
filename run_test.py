@@ -2,9 +2,10 @@
 """Dia da apresentação: corre o sistema em TODAS as cenas de uma pasta, uma de cada vez.
 
 Utilização:
-    python run_test.py --download <link do repositório GitHub>   # copia as cenas do GitHub para test/ e corre
+    python run_test.py --pull <repositório das cenas>    # copia as cenas desse repositório para test/ e corre
     python run_test.py              # corre todas as cenas que já estão em test/
-    python run_test.py --git        # e faz git add + commit + push depois de cada cena
+    python run_test.py --git --push <repositório dos resultados>   # e faz commit + push depois de cada cena
+    python run_test.py --pull <repositório A> --git --push <repositório B>   # pull de A, push para B
     python run_test.py --redo       # volta a correr cenas que já têm resultado
     python run_test.py --sem_janelas   # não abre janelas
     python run_test.py --ver cena_1    # volta a abrir as janelas de uma cena já feita (não recalcula nada)
@@ -31,10 +32,16 @@ segundo processo (python run_test.py --janelas ...), por isso pode ver-se, por e
 fechar as janelas das cenas 1 e 2, e o programa continua enquanto estão abertas. As vistas não são
 gravadas em ficheiros: a única imagem em results_test/<cena>/ é o top_view.png.
 
+Repositórios: o repositório do PULL (de onde vêm as cenas, --pull) e o do PUSH (para onde vão os resultados,
+--push) indicam-se sempre e podem ser diferentes. Com --git e sem --push, o programa pergunta o repositório
+do push antes de começar. Antes do primeiro push, o histórico do repositório do push é juntado com
+'git merge -s ours' (fica sempre o nosso código), para o push não ser recusado quando os dois repositórios
+têm históricos diferentes.
+
 Pensado para não perder resultados:
     - um erro numa cena não pára as outras (fica registado e passa-se à seguinte);
     - cenas que já têm result.json são saltadas, por isso pode voltar-se a correr o script;
-    - com --git, cada resultado é enviado para o GitHub logo que fica pronto.
+    - com --git, cada resultado é enviado para o repositório do push logo que fica pronto.
 """
 
 import argparse
@@ -87,8 +94,7 @@ def download_scenes(url, scenes_dir):
        copiadas outra vez);
     4. Apaga a pasta temporária.
     """
-    if "/tree/" in url:                 # link de uma pasta no browser -> link do repositório
-        url = url.split("/tree/")[0]
+    url = repository_url(url)           # link de uma pasta no browser -> link do repositório
     scenes_dir.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         print(f"A transferir as cenas de {url} (pode demorar um pouco)...")
@@ -109,17 +115,57 @@ def download_scenes(url, scenes_dir):
         print(f"  {copied} cenas copiadas para {scenes_dir}")
 
 
-def git_push(output, message):
-    """git add + commit + push. Um erro aqui é mostrado mas não interrompe o script."""
-    commands = [["git", "add", str(output)],
-                ["git", "commit", "-m", message],
-                ["git", "push"]]
-    for command in commands:
-        result = subprocess.run(command, cwd=FOLDER, capture_output=True, text=True)
-        if result.returncode != 0 and "nothing to commit" not in result.stdout:
-            print(f"  [git] '{' '.join(command)}' falhou:\n{result.stdout}{result.stderr}")
+def repository_url(url):
+    """Link de um repositório GitHub: aceita também o link copiado do browser (.../tree/main/pasta)."""
+    url = url.strip()
+    if "/tree/" in url:
+        url = url.split("/tree/")[0]
+    return url
+
+
+def git(*args):
+    """Corre um comando git na pasta do trabalho; devolve o resultado (não interrompe o script)."""
+    return subprocess.run(["git", *args], cwd=FOLDER, capture_output=True, text=True)
+
+
+def git_join_history(url, branch="main"):
+    """Junta o histórico do repositório do push ao nosso, sem mudar nenhum ficheiro (merge -s ours).
+
+    Se o repositório do push não for o do pull (ou se alguém lá tiver posto um commit), o histórico dele
+    não está no nosso e o push seria recusado. O 'merge -s ours' acrescenta esse histórico e fica com o
+    NOSSO código. Um repositório vazio (sem o ramo) não tem histórico: não há nada a juntar.
+    """
+    fetched = git("fetch", url, branch)
+    if fetched.returncode != 0:
+        print(f"  [git] {url} ainda não tem o ramo {branch} (repositório vazio?): o push cria-o")
+        return True
+    merged = git("merge", "-s", "ours", "--allow-unrelated-histories", "FETCH_HEAD", "-m",
+                 f"Junta o histórico de {url} (fica o nosso código)")
+    if merged.returncode != 0:
+        print(f"  [git] não foi possível juntar o histórico de {url}:\n{merged.stdout}{merged.stderr}")
+        return False
+    return True
+
+
+def git_push(output, message, url, branch="main"):
+    """git add + commit + push para o repositório url (o do push). Um erro aqui é mostrado mas não
+    interrompe o script."""
+    result = git("add", str(output))
+    if result.returncode != 0:
+        print(f"  [git] 'git add {output}' falhou:\n{result.stdout}{result.stderr}")
+        return False
+    if git("diff", "--cached", "--quiet").returncode != 0:          # há alguma coisa para o commit
+        result = git("commit", "-m", message)
+        if result.returncode != 0:
+            print(f"  [git] 'git commit' falhou:\n{result.stdout}{result.stderr}")
             return False
-    print("  [git] resultados enviados para o GitHub")
+    if not git_join_history(url, branch):
+        return False
+    result = git("push", url, f"HEAD:{branch}")
+    if result.returncode != 0:
+        print(f"  [git] 'git push {url} HEAD:{branch}' falhou:\n{result.stdout}{result.stderr}")
+        return False
+    print(f"  [git] resultados enviados para {url}")
     return True
 
 
@@ -192,11 +238,12 @@ def collect(views, make_data, part):
         print(f"  (vistas de {part} não criadas: {error})")
 
 
-def run_scene(scene, output, views, show, known, push=False):
+def run_scene(scene, output, views, show, known, push=None):
     """Corre uma cena do princípio ao fim: as 4 partes (savi/) e o avaliador.
 
     As vistas de cada parte são juntadas a views; show() abre a janela da cena quando as 4 partes
-    acabam. Só depois o avaliador pede o número real de caixas (known: os do num_boxes.json)."""
+    acabam. Só depois o avaliador pede o número real de caixas (known: os do num_boxes.json).
+    push: repositório para onde vai o result.json (None: não faz push)."""
     import avaliador
     import comum
     import extra_fotometria as extra
@@ -234,7 +281,7 @@ def run_scene(scene, output, views, show, known, push=False):
         print(f"  (figura não gravada: {error})")
     collect(views, lambda: parte3.figure_data(r1, r2, r3), "parte3_ajuste")
     if push:
-        git_push(output, f"Resultado da cena {scene.name}")
+        git_push(output, f"Resultado da cena {scene.name}", push)
     show()                                      # janela da cena (as 4 partes já acabaram)
     # Avaliador: SÓ AGORA é pedido o número real de caixas (as 4 partes não o usaram) e, se a cena tiver
     # ground truth, o result.json é comparado com ele (relatório results_test/<cena>/avaliacao.md)
@@ -345,9 +392,13 @@ def main_test():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--scenes", default=str(FOLDER / "test"), help="pasta com as cenas")
     parser.add_argument("--output", default=str(FOLDER / "results_test"), help="pasta dos resultados")
-    parser.add_argument("--git", action="store_true", help="commit + push depois de cada cena")
+    parser.add_argument("--git", action="store_true",
+                        help="commit + push depois de cada cena, para o repositório --push (perguntado se faltar)")
     parser.add_argument("--redo", action="store_true", help="volta a correr cenas que já têm resultado")
-    parser.add_argument("--download", metavar="URL", help="copia primeiro as cenas deste repositório GitHub para --scenes")
+    parser.add_argument("--pull", "--download", dest="pull", metavar="URL",
+                        help="repositório do PULL: copia primeiro as cenas deste repositório GitHub para --scenes")
+    parser.add_argument("--push", metavar="URL",
+                        help="repositório do PUSH: para onde vão os resultados com --git (pode ser outro que o do pull)")
     parser.add_argument("--sem_janelas", action="store_true", help="não abre janelas")
     parser.add_argument("--sem_readme", action="store_true",
                         help="não reescreve a secção dos resultados do README.md no fim")
@@ -372,8 +423,18 @@ def main_test():
         windows.finish()
         print("As janelas ficam abertas até serem fechadas (setas <- -> mudam de vista).")
         return
-    if args.download:
-        download_scenes(args.download, scenes_dir)
+    # Repositórios do pull e do push: indicados sempre, e podem ser diferentes
+    push_url = None
+    if args.push and not args.git:
+        print("Aviso: --push sem --git não envia nada (acrescente --git para fazer o push)")
+    if args.git:
+        push_url = repository_url(args.push or input("Repositório para o PUSH dos resultados (link do GitHub): "))
+        if not push_url:
+            raise SystemExit("Sem repositório para o push: indique-o com --push <link> (ou corra sem --git)")
+    print(f"Repositório do pull: {repository_url(args.pull) if args.pull else '(nenhum: usa as cenas que já estão em ' + str(scenes_dir) + ')'}")
+    print(f"Repositório do push: {push_url or '(nenhum: sem --git, não faz push)'}")
+    if args.pull:
+        download_scenes(args.pull, scenes_dir)
     # Uma cena é qualquer subpasta com point_clouds/
     # Ordem natural (cena_1, cena_2, ..., cena_10) e não alfabética (cena_1, cena_10, cena_2, ...)
     scenes = sorted((p for p in scenes_dir.iterdir() if (p / "point_clouds").is_dir()), key=natural_key)
@@ -408,7 +469,7 @@ def main_test():
         print(f"\n===== [{k}/{len(todo)}] {scene.name} - {(time.time() - start) / 60:.1f} min desde o início =====")
         views = []                         # vistas da cena: só são mostradas quando as 4 partes acabam
         try:
-            run_scene(scene, output, views, lambda: show(scene, views), known, args.git)
+            run_scene(scene, output, views, lambda: show(scene, views), known, push_url)
             done.append(scene.name)
         except Exception:
             # Não deixa uma cena com problemas impedir as restantes

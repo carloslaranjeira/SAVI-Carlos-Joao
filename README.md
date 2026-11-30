@@ -48,7 +48,53 @@ python savi/extra_fotometria.py --scene <cena> --visualize
 python savi/parte2_segmentacao.py --scene <cena> --visualize
 python savi/parte3_ajuste.py --scene <cena> --visualize                  # escreve o result.json
 python savi/avaliador.py --scene <cena> --num_boxes 3                    # compara com o ground truth (avaliacao.md)
+python run_test.py --pull <repositório das cenas> --git --push <repositório dos resultados>   # dia do teste
 ```
+
+No dia do teste indicamos sempre dois repositórios, que podem ser diferentes: o do **pull**, de onde vêm as cenas
+(`--pull`), e o do **push**, para onde vão os resultados (`--push`, com `--git`; se faltar, o `run_test.py` pergunta-o
+antes de começar). Antes do push, o histórico do repositório do push é juntado ao nosso com `git merge -s ours`
+(fica sempre o nosso código), para o push não ser recusado quando os dois repositórios têm históricos diferentes.
+
+**Comandos git do dia do teste** (PowerShell, na pasta principal; também em `comandos git.txt`). O teste é publicado
+com um commit que só tem `cenas_teste/` e `ENUNCIADO_TESTE.md`; por isso o merge usa `-s ours`, que fica com o nosso
+código, e depois vão-se buscar só as cenas e o enunciado.
+
+```
+# 0. Repositório do pull (cenas) e do push (resultados): podem ser diferentes
+$repo_pull = "<link do repositório das cenas>"
+$repo_push = "<link do repositório dos resultados>"
+$teste = 23
+
+# 1. Guardar o código que ainda não está em commit
+git switch main
+git add savi run_test.py README.md requirements.txt docs simulator/configs
+git commit -m "Código antes do teste $teste"
+
+# 2. Pull: juntar o teste, ficando com o nosso código, e trazer só as cenas e o enunciado
+git fetch $repo_pull main
+git merge -s ours --allow-unrelated-histories FETCH_HEAD -m "Junta o teste $teste"
+git rm -r -q --ignore-unmatch cenas_teste ENUNCIADO_TESTE.md results_test
+git checkout FETCH_HEAD -- cenas_teste ENUNCIADO_TESTE.md
+
+# 3. Correr o programa nas cenas
+Remove-Item -Recurse -Force test -ErrorAction SilentlyContinue
+Copy-Item -Recurse cenas_teste test
+python run_test.py
+
+# 4. Guardar o código, o README e os resultados
+git add savi run_test.py README.md docs results_test cenas_teste ENUNCIADO_TESTE.md
+git commit -m "Resultados do teste $teste"
+
+# 5. Push: juntar o histórico do repositório do push (fica o nosso código) e enviar
+git fetch $repo_push main
+git merge -s ours --allow-unrelated-histories FETCH_HEAD -m "Junta o histórico de $repo_push"
+git push $repo_push HEAD:main
+```
+
+Se o repositório do push estiver vazio, o `git fetch` do passo 5 dá erro e salta-se o merge. Atenção: o `-s ours`
+ignora tudo o que estiver no outro repositório, incluindo código de um colega; nesse caso, fazer antes um merge
+normal.
 
 Cada parte lê o que a anterior gravou em `<cena>/partes/`. As partes nunca leem o `ground_truth.json`: só o
 avaliador o usa. O código está em `savi/`; em `docs/` estão as figuras deste relatório, os scripts das experiências
@@ -150,75 +196,29 @@ todos **Nosso**.
 
 **O que acontece ao ICP se retirar o fundo e deixar apenas a mesa e as caixas? Porquê?**
 
-Corremos o ICP multi-escala em cada par de câmaras vizinhas a partir da pose verdadeira com um erro acrescentado
-(3, 8 e 15 cm com 3°, 8° e 15°, em 5 direções), com a nuvem completa e só com a mesa e as caixas. "Converge" =
-acaba a menos de 5 mm e 0.5° da pose verdadeira (35 ICP por linha).
-
-| cena | erro inicial | converge: completa / sem fundo | erro final, mediana | erro final, percentil 90 |
-|---|---|---|---|---|
-| `level_1` | 3 cm, 3° | 97% / 100% | 0.1 / 0.1 mm | 2 / 1 mm |
-| | 8 cm, 8° | 63% / 66% | 0.3 / 0.2 mm | 469 / **1575** mm |
-| | 15 cm, 15° | 23% / 26% | 332 / 574 mm | 1023 / **2975** mm |
-| `level_4` | 3 cm, 3° | 100% / 100% | **0.8 / 2.0** mm | 2 / 4 mm |
-| | 8 cm, 8° | 69% / 74% | **0.9 / 2.5** mm | 422 / **854** mm |
-| | 15 cm, 15° | 29% / 37% | 307 / 150 mm (não se mexeu) | 652 / **2024** mm |
-
-- **Converge quase as mesmas vezes:** a bacia de convergência (~5–8 cm) é definida pela escala mais grosseira do ICP,
-  por isso a estimativa inicial tem de ficar a poucos cm nos dois casos.
-- **Fica menos exato** (0.8 → 2.0–2.5 mm no `level_4`): a mesa é um plano e só fixa 3 graus de liberdade (altura e
-  inclinações); a nuvem pode deslizar sobre ela e rodar em torno da normal. Os outros 3 ficam a cargo das faces
-  laterais das caixas, que têm poucos pontos. O fundo (paredes, móveis) traz muitas superfícies com orientações
-  diferentes e torna o problema bem condicionado.
-- **Quando falha, falha muito pior:** sem nada à volta, a nuvem escorrega pelo plano da mesa (percentil 90 de 1.6 a
-  3 m, contra 0.4 a 1 m com o fundo).
+Converge quase as mesmas vezes, mas fica menos exato e, quando falha, falha muito pior. A mesa é um plano: só fixa a
+altura e as duas inclinações, e a nuvem pode deslizar e rodar sobre ela; sobram as faces das caixas, com poucos
+pontos. O fundo traz superfícies com muitas orientações e condiciona o problema. No `level_4`, partindo de 3 cm e 3°
+da pose certa, o erro final passou de 0.8 mm (nuvem completa) para 2.0 mm (sem fundo); quando falha, a nuvem
+escorrega até 1.6–3 m (0.4–1 m com o fundo).
 
 **O que acontece ao erro quando encadeia muitas imagens? A última imagem alinha com a primeira?**
 
-Corremos o registo nas mesmas cenas só com encadeamento (`--no_loop_closure`) e com fecho de ciclo e grafo de poses.
+O erro acumula-se: cada pose é o produto das transformações de todos os pares anteriores, por isso o erro de cada par
+passa às câmaras seguintes (no `level_4`, 0.6 mm na câmara 001 e 2.5 mm na 007). A última não alinha exatamente com a
+primeira; o fecho de ciclo (aresta 7 → 0 e grafo de poses) distribui esse desfasamento e baixa o erro da 007 para
+1.2 mm.
 
 ![Encadeamento contra grafo de poses](docs/parte1_encadeamento.png)
 
-| cena | método | erro da câmara 007 | erro máximo |
-|---|---|---|---|
-| `level_1` | só encadeamento | 1.8 mm | 2.0 mm, 0.10° |
-| | fecho de ciclo + grafo de poses | 0.7 mm | 1.9 mm, 0.07° |
-| `level_4` | só encadeamento | 2.5 mm | 2.7 mm, 0.05° |
-| | fecho de ciclo + grafo de poses | 1.2 mm | 2.0 mm, 0.06° |
-
-- **O erro acumula-se:** a pose da câmara i é o produto das transformações de todos os pares até ela, e o erro de
-  cada par passa para todas as câmaras seguintes. Como os erros têm direções aleatórias, crescem em média com √n
-  (no `level_4`, 0.6 mm na 001 e 2.5–2.7 mm nas últimas). Um par errado estraga todas as câmaras a seguir.
-- **A última imagem não alinha exatamente com a primeira:** a 007 fica a 1.8–2.5 mm do sítio, quando um só ICP erra
-  0.1–1 mm. Aqui o desfasamento é pequeno porque cada ICP é muito preciso e o anel só tem 8 câmaras; com mais
-  imagens ou pares piores, cresce.
-- **O fecho de ciclo** (aresta 7 → 0) distribui o desfasamento pelo anel: as últimas câmaras melhoram mais
-  (1.8 → 0.7 mm e 2.5 → 1.2 mm); as primeiras recebem parte do erro das outras.
-
 **Que efeito têm os erros de registo na nuvem de pontos agregada?**
 
-Acrescentámos às poses verdadeiras (exceto à da 000) um erro de tamanho fixo em direção aleatória e corremos as
-Partes 2 e 3 sobre a nuvem agregada assim obtida:
+As faces das caixas ficam duplicadas ou engrossadas, porque cada câmara as põe num sítio ligeiramente diferente (1° a
+1.2 m já desloca os pontos ~2 cm). Até 2 mm e 0.2° a otimização quase não perde (IoU 0.97–0.99); com 5 mm e 0.5° já
+aparece uma caixa a mais no `level_4`; com 1 cm e 1° a segmentação vê várias caixas e os dois métodos falham (IoU ~0.2). O
+registo tem de ficar na ordem de 1–2 mm.
 
 ![Efeito dos erros de registo](docs/parte1_efeito_registo.png)
-
-| erro em cada câmara | `level_1`: caixas / IoU otim. / IoU bbox | `level_4`: caixas / IoU otim. / IoU bbox |
-|---|---|---|
-| 0 | 1 / **0.996** / 0.943 | 3 / **0.986** / 0.948 |
-| 2 mm e 0.2° | 1 / **0.985** / 0.907 | 3 / **0.968** / 0.901 |
-| 5 mm e 0.5° | 1 / **0.922** / 0.792 | 4 / **0.899** / 0.796 |
-| 10 mm e 1° | **5** / 0.191 / 0.258 | 3 / 0.214 / 0.282 |
-| 20 mm e 2° | **6** / 0.379 / 0.378 | 4 / 0.581 / 0.328 |
-
-Cada câmara põe as faces das caixas num sítio ligeiramente diferente, por isso as faces ficam **duplicadas ou
-engrossadas**. A rotação pesa mais do que a translação: a ~1.2 m, 1° já desloca os pontos ~2 cm.
-- **Até ~2 mm e 0.2°:** a otimização fica na média das cópias e quase não perde; a bounding box encosta-se à cópia
-  mais de fora e cresce.
-- **5 mm e 0.5°:** erros de 4–5 mm nas dimensões e uma caixa a mais no `level_4`.
-- **≥ 1 cm e 1°:** as cópias ficam a mais de 1.5 cm umas das outras, a segmentação vê várias caixas e os dois
-  métodos falham.
-
-O registo tem, por isso, de ficar na ordem de 1–2 mm e abaixo de 0.1°; nas cenas de desenvolvimento ficou, no
-máximo, em 3.1 mm e 0.09°.
 
 ---
 
@@ -285,43 +285,32 @@ vetor de erros que o `least_squares` minimiza. Todas as caixas são ajustadas ao
 
 **Uma caixa pode crescer sem que o erro aumente? Em que situações, e porquê? O que fez para o resolver?**
 
-Sim. Com o erro dados → modelo, cada ponto só mede a distância à superfície mais próxima: se a caixa crescer para o
-vazio, ou para trás de uma face que nenhuma câmara vê (a de baixo, uma face encostada a outra caixa), nenhum ponto
-fica mais longe. No Nível 3 com alturas diferentes, a caixa baixa encolhia ~7 mm, porque os pontos do seu topo junto
-à caixa alta eram "explicados" pela face lateral desta. Resolvemos com:
-- **cobertura** (modelo → dados): cada face visível tem de ter pontos por perto, por isso uma caixa que cresce para o
-  vazio paga pelas amostras sem pontos. Só contam as faces viradas para alguma câmara e não encostadas a outra caixa;
-- **compatibilidade das normais**: um ponto do topo só é explicado por uma face de cima; explicá-lo com uma face
-  lateral custa mais 2 cm.
+Sim: o erro dados → modelo só mede a distância de cada ponto à face mais próxima, por isso uma caixa pode crescer
+para o vazio ou para trás de faces que nenhuma câmara vê sem nenhum ponto ficar mais longe. Resolvemos com o termo de
+**cobertura** (cada face visível tem de ter pontos por perto) e com a **compatibilidade das normais** (um ponto do
+topo só é explicado por uma face de cima).
 
 **Duas caixas podem ocupar o mesmo espaço? O que acontece na otimização se isso for permitido?**
 
-Sim: duas caixas podem colapsar sobre o mesmo grupo de pontos (ambas o explicam com erro zero) e outra parte da nuvem
-fica sem caixa ou com uma caixa esticada. Acontecia nas caixas da mesma cor em contacto. O termo de **sobreposição**
-(área de interseção vista de cima, só quando as alturas se cruzam) torna isso caro; uma caixa empilhada não conta como
-sobreposição.
+Sim: duas caixas colapsam sobre os mesmos pontos (ambas os explicam com erro zero) e outra parte da nuvem fica sem
+caixa. O termo de **sobreposição** (área de interseção vista de cima) torna isso caro.
 
 **Porque é que este ajuste dispensa um ciclo exterior que alterne entre associar os pontos às caixas e otimizar?**
 
-Porque a associação é um `min` dentro da função objetivo: o erro de cada ponto é a distância à caixa que melhor o
-explica, calculada em cada avaliação. O `min` de funções contínuas é contínuo, e o `least_squares` vê no jacobiano o
-efeito de um ponto mudar de caixa. Não há associações fixas que possam estar erradas, e a otimização converge para um
-mínimo da função que interessa, em vez de alternar entre dois problemas.
+Porque a associação está dentro da função objetivo: cada ponto usa, em cada avaliação, a caixa que melhor o explica
+(um `min`, que é contínuo). O `least_squares` otimiza diretamente esse erro, sem associações fixas que possam estar
+erradas.
 
 **Que pontos determinam cada parâmetro? Um ponto no meio do topo da caixa ajuda a estimar o seu comprimento?**
 
-Cada parâmetro é determinado pelos pontos cuja distância à superfície muda com ele: `height` (e `z` numa caixa
-empilhada) pelos pontos do topo; `length` pelas faces das extremidades ao longo de x; `width` pelas faces ao longo de
-y; `x`, `y`, `yaw` pelas faces laterais. Um ponto no meio do topo **não** ajuda a estimar o comprimento: a sua
-distância é ao plano do topo, que não muda se a caixa crescer ao longo de x (derivada nula no jacobiano). Por isso
-uma caixa vista só de cima tem o comprimento mal determinado, e a cobertura é necessária.
+Cada parâmetro é fixado pelos pontos cuja distância muda com ele: a altura pelos pontos do topo, o comprimento e a
+largura pelas faces laterais correspondentes, a posição e o yaw pelas faces laterais. Um ponto no meio do topo **não**
+ajuda a estimar o comprimento: a sua distância é ao plano do topo, que não muda se a caixa crescer ao longo de x.
 
 **Porque é que a bounding box é tão sensível ao ruído? Que pontos usa, afinal?**
 
-Usa só os pontos extremos (os do invólucro convexo), que são precisamente os mais ruidosos: *flying pixels* nas
-arestas e pontos com o maior erro de profundidade. Um só ponto 1 cm fora alarga a caixa 1 cm. A otimização usa todos
-os pontos, cada um com peso limitado (perda robusta), e o ruído de média zero cancela-se. Cortar 0.5% dos pontos em
-cada extremo atenua o efeito, mas não o elimina (ver o [Nível 1](#nível-1-uma-caixa)).
+Usa só os pontos extremos, que são os mais ruidosos (*flying pixels*, maiores erros de profundidade): um ponto 1 cm
+fora alarga a caixa 1 cm. A otimização usa todos os pontos com uma perda robusta, e o ruído cancela-se.
 
 ---
 
@@ -331,21 +320,11 @@ cada extremo atenua o efeito, mas não o elimina (ver o [Nível 1](#nível-1-uma
 
 *A bounding box resolve o problema. O ajuste por otimização traz alguma vantagem? A partir de que nível de ruído?*
 
-Gerámos a cena `level_1` com o ruído de profundidade (`depth_std` e `flying_pixels`) multiplicado por um fator e
-corremos as Partes 2 e 3 com as poses verdadeiras:
+Sim, a partir de metade do ruído por omissão. Sem ruído a bounding box é exata; com ruído, o seu erro nas dimensões
+cresce linearmente (4.3 mm com o ruído por omissão, 16 mm com 4 vezes esse ruído), enquanto o da otimização fica
+abaixo de 1 mm (IoU 0.997 contra 0.944 com o ruído por omissão).
 
 ![Nível 1 com ruído](docs/nivel1_ruido.png)
-
-| ruído (× o do simulador) | IoU otimização | IoU bounding box | erro das dimensões: otimização / bounding box |
-|---|---|---|---|
-| 0 (sem ruído) | 0.992 | **1.000** | 0.5 / **0.0** mm |
-| 0.5 | **0.997** | 0.969 | **0.2** / 2.3 mm |
-| 1 (por omissão) | **0.997** | 0.944 | **0.1** / 4.3 mm |
-| 2 | **0.994** | 0.881 | **0.5** / 9.2 mm |
-| 4 | **0.981** | 0.801 | **0.9** / 16.2 mm |
-
-Sem ruído, a bounding box é exata. **A partir de metade do ruído por omissão, a otimização já é melhor**: o erro da
-bounding box cresce linearmente com o ruído (~4 mm por unidade), o da otimização fica abaixo de 1 mm.
 
 ### Nível 2: várias caixas separadas, da mesma cor
 
@@ -354,53 +333,26 @@ com a otimização e 0.921 com a bounding box).
 
 ### Nível 3: várias caixas em contacto, da mesma cor
 
-As caixas formam um só *cluster* e a cor não as separa. A estimativa inicial divide o topo do *cluster* (alturas
-diferentes, degraus do contorno, partes iguais) e a otimização corrige a divisão. Nas cenas `level_3_*` e `stack_*`,
-o IoU da otimização ficou entre 0.979 e 0.991, e o da bounding box entre 0.678 e 0.908.
+As caixas formam um só *cluster*. A estimativa inicial divide o topo (alturas, degraus do contorno ou partes iguais)
+e a otimização corrige a divisão (IoU 0.979–0.991 nas cenas `level_3_*` e `stack_*`).
 
-**Casos impossíveis.** Caixas da mesma cor com a **mesma secção e perfeitamente alinhadas** (lado a lado com as faces
-no mesmo plano, ou empilhadas com o mesmo retângulo) não se conseguem separar. A união é um paralelepípedo perfeito e
-a fronteira não deixa vestígio (nem degrau, nem ângulo, nem cor): a função objetivo tem um vale plano, com o mesmo
-custo para duas caixas de comprimentos a e L − a, qualquer que seja a. Nem sequer se sabe se são uma ou duas caixas.
-Na `level_3_aligned` (0.35 m + 0.15 m, secção 0.20 × 0.15 m), o sistema encontra **uma** caixa de
-0.500 × 0.201 × 0.150 m: a união está certa ao milímetro, a junta é que não se pode saber (IoU 0.346).
+**Casos impossíveis:** caixas da mesma cor com a mesma secção e perfeitamente alinhadas. A união é um paralelepípedo
+sem nenhum vestígio da junta, por isso qualquer posição da junta dá o mesmo erro (nem se sabe se são uma ou duas
+caixas). Na `level_3_aligned`, o sistema encontra uma só caixa, com as dimensões da união certas ao milímetro.
 
 ### Nível 4: várias caixas em contacto, de cores diferentes
 
-Comparámos as três abordagens do enunciado, mais o ajuste sem cor, no `level_4` com o desalinhamento entre a cor e a
-profundidade (`misalignment_px`) a aumentar: quanto maior, mais pontos junto às fronteiras ficam com a cor da caixa
-vizinha (poses verdadeiras, 3 sementes por valor).
+*Qual é a mais robusta quando alguns pontos têm a cor errada?* Comparámos as três abordagens com cada vez mais pontos
+de cor errada (desalinhamento entre cor e profundidade). Separar por cor e usar a bounding box é a pior (IoU médio
+0.895), porque a caixa estica até aos pontos da cor errada. Separar por cor e ajustar cada caixa (0.944) e pôr a cor
+na função objetivo (0.942) ficam empatadas; usamos a cor na função objetivo, que é a melhor com o ruído por omissão
+(0.988).
 
 ![Nível 4: formas de usar a cor](docs/nivel4_cor.png)
 
-IoU 3D médio (média das 3 sementes; entre parênteses, a pior):
-
-| desalinhamento | separar por cor + bounding box | separar por cor + ajustar cada caixa | cor na função objetivo | ajuste conjunto sem cor |
-|---|---|---|---|---|
-| 0.7 px (por omissão) | 0.940 (0.935) | 0.974 (0.972) | **0.988** (0.986) | 0.977 (0.969) |
-| 3 px | 0.939 (0.932) | **0.979** (0.974) | 0.977 (0.959) | 0.976 (0.972) |
-| 6 px | 0.835 (0.691) | **0.863** (0.784) | 0.859 (0.777) | 0.771 (0.536) |
-| 10 px | 0.865 (0.829) | **0.960** (0.955) | 0.944 (0.938) | 0.720 (0.397) |
-| média | 0.895 | **0.944** | 0.942 | 0.861 |
-
-*Qual é a mais robusta quando alguns pontos têm a cor errada?*
-- **Separar por cor + bounding box** é a pior: os pontos com a cor errada ficam na caixa vizinha e a bounding box
-  estica até eles.
-- **Separar por cor + ajustar cada caixa** e **cor na função objetivo** ficam praticamente empatadas (0.944 e 0.942).
-  Com poucos pontos de cor errada, a cor na função objetivo é a melhor (0.988), porque a geometria mantém esses pontos
-  na caixa certa; com muitos (10 px), ajustar cada caixa é ligeiramente melhor, porque a perda robusta quase ignora os
-  pontos atribuídos à caixa errada. A diferença é pequena face à variação entre sementes.
-- **Sem cor**, o ajuste aguenta o desalinhamento por omissão, mas cai para 0.40–0.54 na pior semente quando há mais
-  pontos misturados. A 6 px todos caem, porque a falha vem antes, da segmentação (um grupo de cor contaminado).
-
-Usamos a cor na função objetivo, que é a melhor com o ruído por omissão e fica a menos de 0.02 da melhor nos outros
-casos.
-
-**Como pesar os erros geométricos e os erros de cor (P06, Ex. 3)?** Dividimos cada erro pelo seu desvio padrão, para
-um desvio de cor valer o mesmo que um desvio de distância: λ = σ_geom / σ_cor, com σ_geom = 3 mm (ruído geométrico
-típico) e σ_cor estimado de forma robusta em cada cena (1.4826 × mediana da distância de cor de cada ponto à cor da
-caixa mais parecida). Com λ muito grande, a cor manda (é o mesmo que separar primeiro por cor); com λ = 0 volta-se ao
-Nível 3. Os termos que são poucos (sobreposição, apoio) usam o outro peso da P06 Ex. 3, × √M.
+*Como pesar os erros geométricos e os erros de cor (P06, Ex. 3)?* Dividindo cada erro pelo seu desvio padrão:
+λ = σ_geom / σ_cor, com σ_geom = 3 mm e σ_cor estimado em cada cena. Com λ muito grande a cor manda; com λ = 0
+volta-se ao Nível 3.
 
 ---
 

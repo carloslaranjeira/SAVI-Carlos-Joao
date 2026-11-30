@@ -1,33 +1,42 @@
 # Comandos do dia do teste (PowerShell, na pasta principal do trabalho)
-# O professor publica cada teste no origin/main com um commit "repositório limpo" (só cenas_teste/ e
-# ENUNCIADO_TESTE.md). Por isso o merge usa "-s ours": fica com o NOSSO código e depois vai-se buscar só
-# as cenas e o enunciado do teste. ATENÇÃO: "-s ours" ignora TUDO o que estiver no origin/main, incluindo
-# commits de código de um colega; se alguém tiver feito push de código, fazer primeiro um merge normal.
+# O professor publica cada teste com um commit "repositório limpo" (só cenas_teste/ e ENUNCIADO_TESTE.md).
+# Por isso o merge usa "-s ours": fica com o NOSSO código e depois vai-se buscar só as cenas e o enunciado
+# do teste. ATENÇÃO: "-s ours" ignora TUDO o que estiver nesse repositório, incluindo commits de código de
+# um colega; se alguém tiver feito push de código, fazer primeiro um merge normal.
 
-# 0. Número do teste (só para as mensagens dos commits)
-$teste = 17
+# 0. ANTES DE TUDO: indicar o repositório do PULL (de onde vêm as cenas) e o do PUSH (para onde vão os
+#    resultados). Podem ser o mesmo ou dois diferentes. E o número do teste (só para as mensagens dos commits).
+$repo_pull = "https://github.com/carloslaranjeira/Trab1_Carlos_Jo-o.git"
+$repo_push = "https://github.com/carloslaranjeira/SAVI-Carlos-Joao.git"
+$teste = 23
 
 # 1. Guardar o trabalho que ainda não está em commit (se não houver nada, o commit só avisa "nothing to commit")
 git switch main
-git add savi run_test.py Read_me
+git add savi run_test.py README.md requirements.txt docs simulator/configs
 git commit -m "Código antes do teste $teste"
 
-# 2. Ir buscar o teste e juntá-lo, ficando com o nosso código
-git fetch origin
-git merge -s ours origin/main -m "Junta o teste $teste"
+# 2. PULL: ir buscar o teste ao repositório do pull e juntá-lo, ficando com o nosso código
+git fetch $repo_pull main
+git merge -s ours --allow-unrelated-histories FETCH_HEAD -m "Junta o teste $teste"
 git rm -r -q --ignore-unmatch cenas_teste ENUNCIADO_TESTE.md results_test
-git checkout origin/main -- cenas_teste ENUNCIADO_TESTE.md
+git checkout FETCH_HEAD -- cenas_teste ENUNCIADO_TESTE.md
 
 # 3. Pôr as cenas em test/ e correr o programa (pede o número real de caixas no fim de cada cena)
 Remove-Item -Recurse -Force test -ErrorAction SilentlyContinue
 Copy-Item -Recurse cenas_teste test
 python run_test.py
+#    (em alternativa, o run_test.py faz o pull e o push sozinho, um push por cena:
+#     python run_test.py --pull $repo_pull --git --push $repo_push)
 
-# 4. Enviar o código, o Read_me e os resultados (results_test/<cena>/result.json)
-git add savi run_test.py Read_me results_test cenas_teste ENUNCIADO_TESTE.md
-git add README.md docs
+# 4. Guardar o código, o README e os resultados (results_test/<cena>/result.json)
+git add savi run_test.py README.md docs results_test cenas_teste ENUNCIADO_TESTE.md
 git commit -m "Resultados do teste $teste"
-git push origin main
+
+# 5. PUSH: juntar o histórico do repositório do push (fica o nosso código; se o repositório do push estiver
+#    vazio, o fetch dá erro e salta-se o merge) e enviar
+git fetch $repo_push main
+git merge -s ours --allow-unrelated-histories FETCH_HEAD -m "Junta o histórico de $repo_push"
+git push $repo_push HEAD:main
 
 
 # Ver novamente janelas interpretador
