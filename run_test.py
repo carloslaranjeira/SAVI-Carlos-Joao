@@ -389,10 +389,14 @@ def open_windows(folder, parent_pid):
 # #####################################################################################################
 def update_readme(output, scenes_dir):
     """Reescreve a secção "Resultados do teste" do README.md com as cenas de results_test/ (um erro
-    aqui não afeta os resultados, que já estão gravados)."""
-    print("\nA reescrever a secção dos resultados do README.md (figuras em docs/teste/)...")
+    aqui não afeta os resultados, que já estão gravados). O resultados_readme.py só existe na nossa
+    pasta local (não vai para o git); sem ele o README não é alterado."""
     try:
         import resultados_readme
+    except ImportError:
+        return
+    print("\nA reescrever a secção dos resultados do README.md (figuras em docs/teste/)...")
+    try:
         resultados_readme.update_readme(output, scenes_dir)
     except Exception:
         traceback.print_exc()

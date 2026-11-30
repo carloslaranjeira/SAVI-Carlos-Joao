@@ -449,7 +449,7 @@ profundidade).
 
 
 <!-- RESULTADOS:INICIO -->
-_Resultados obtidos pelo nosso sistema nas cenas do teste (`results_test/`, 2026-11-30 10:32); secção gerada pelo `run_test.py`._
+_Resultados obtidos pelo nosso sistema nas cenas do teste (`results_test/`, 2026-11-30 10:44); secção gerada pelo `run_test.py`._
 
 5 cenas; 5 com ground truth; 2 com Exposure changes (cena_3, cena_5).
 
@@ -513,22 +513,26 @@ Vista de cima de cada cena (referencial da mesa): preto = ground truth, cinzento
 
 ![Evolução da otimização](docs/teste/parte3_evolucao.png)
 
+Custo da otimização em cada iteração, em todas as cenas (a iteração 0 é a estimativa inicial):
+
+![Custo em cada iteração](docs/teste/parte3_custo.png)
+
 Erros da otimização em cada caixa verdadeira (associação pelo IoU 3D, com as simetrias da caixa; dL, dW, dH = estimado − verdadeiro) e IoU 3D dos dois métodos:
 
-| cena | caixa | posição (mm) | altura z (mm) | yaw (°) | dL (mm) | dW (mm) | dH (mm) | IoU otimização | IoU bounding box |
-|---|---|---|---|---|---|---|---|---|---|
-| `cena_1` | 0 | 1.8 | 0.0 | 0.11 | -3.6 | 1.4 | -0.0 | **0.976** | 0.918 |
-| `cena_1` | 1 | 1.7 | 0.0 | 0.01 | -2.9 | 1.6 | -0.4 | **0.972** | 0.572 |
-| `cena_2` | 0 | 1.8 | 0.0 | 0.16 | -3.3 | -2.2 | -0.0 | **0.973** | 0.932 |
-| `cena_2` | 1 | 2.6 | -0.0 | 0.17 | -2.5 | -4.7 | 0.1 | **0.960** | 0.867 |
-| `cena_2` | 2 | 2.9 | -0.0 | 0.14 | -4.8 | -9.6 | 0.0 | **0.893** | 0.778 |
-| `cena_3` | 0 | 1.8 | 0.0 | 0.01 | -5.6 | 3.4 | -0.0 | **0.941** | 0.365 |
-| `cena_3` | 1 | 1.7 | 0.0 | 0.02 | 3.5 | -2.1 | -0.1 | **0.958** | 0.891 |
-| `cena_3` | 2 | 31.7 | -0.0 | 0.14 | -2.0 | -68.0 | -0.0 | **0.588** | 0.434 |
-| `cena_4` | 0 | 0.3 | 0.0 | 0.05 | -0.3 | 0.4 | 0.1 | **0.995** | 0.936 |
-| `cena_4` | 1 | 0.3 | 0.2 | 0.16 | -0.0 | -0.1 | -0.6 | **0.988** | 0.864 |
-| `cena_4` | 2 | 0.3 | 0.1 | 0.40 | 0.2 | -0.4 | -0.5 | **0.988** | 0.912 |
-| `cena_5` | 0 | 0.9 | -0.0 | 0.13 | -1.6 | -1.1 | -0.3 | **0.984** | 0.912 |
+| cena | iterações | caixa | posição (mm) | altura z (mm) | yaw (°) | dL (mm) | dW (mm) | dH (mm) | IoU otimização | IoU bounding box |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `cena_1` | 12 | 0 | 1.8 | 0.0 | 0.11 | -3.6 | 1.4 | -0.0 | **0.976** | 0.918 |
+| `cena_1` |  | 1 | 1.7 | 0.0 | 0.01 | -2.9 | 1.6 | -0.4 | **0.972** | 0.572 |
+| `cena_2` | 14 | 0 | 1.8 | 0.0 | 0.16 | -3.3 | -2.2 | -0.0 | **0.973** | 0.932 |
+| `cena_2` |  | 1 | 2.6 | -0.0 | 0.17 | -2.5 | -4.7 | 0.1 | **0.960** | 0.867 |
+| `cena_2` |  | 2 | 2.9 | -0.0 | 0.14 | -4.8 | -9.6 | 0.0 | **0.893** | 0.778 |
+| `cena_3` | 20 | 0 | 1.8 | 0.0 | 0.01 | -5.6 | 3.4 | -0.0 | **0.941** | 0.365 |
+| `cena_3` |  | 1 | 1.7 | 0.0 | 0.02 | 3.5 | -2.1 | -0.1 | **0.958** | 0.891 |
+| `cena_3` |  | 2 | 31.7 | -0.0 | 0.14 | -2.0 | -68.0 | -0.0 | **0.588** | 0.434 |
+| `cena_4` | 33 | 0 | 0.3 | 0.0 | 0.05 | -0.3 | 0.4 | 0.1 | **0.995** | 0.936 |
+| `cena_4` |  | 1 | 0.3 | 0.2 | 0.16 | -0.0 | -0.1 | -0.6 | **0.988** | 0.864 |
+| `cena_4` |  | 2 | 0.3 | 0.1 | 0.40 | 0.2 | -0.4 | -0.5 | **0.988** | 0.912 |
+| `cena_5` | 16 | 0 | 0.9 | -0.0 | 0.13 | -1.6 | -1.1 | -0.3 | **0.984** | 0.912 |
 
 ### Extra — Correção fotométrica
 
