@@ -13,11 +13,9 @@ Erro de cada câmara: E = T_gt⁻¹ · T_est; translação = norma da translaç�
 | câmara | erro de translação (mm) | erro de rotação (°) |
 |---|---|---|
 | 000 | 0.00 | 0.000 |
-| 001 | 0.33 | 0.019 |
-| 002 | 0.32 | 0.031 |
-| 003 | 1.18 | 0.036 |
-| média (sem a 000) | 0.61 | 0.029 |
-| máximo | 1.18 | 0.036 |
+| 001 | 0.30 | 0.018 |
+| média (sem a 000) | 0.30 | 0.018 |
+| máximo | 0.30 | 0.018 |
 
 ## Parte 2 - Segmentação
 
@@ -27,10 +25,10 @@ Caixas encontradas: 3, reais: 3 (3 conjuntos de pontos).
 
 | caixa verdadeira | conjunto | pontos do conjunto | precisão | recall |
 |---|---|---|---|---|
-| 0 | 0 | 15062 | 0.995 | 0.669 |
-| 1 | 1 | 6212 | 0.995 | 0.671 |
-| 2 | 2 | 9177 | 0.985 | 0.650 |
-| média | | | 0.992 | 0.663 |
+| 0 | 0 | 6631 | 0.993 | 0.713 |
+| 1 | 2 | 2366 | 0.987 | 0.695 |
+| 2 | 1 | 5290 | 0.996 | 0.735 |
+| média | | | 0.992 | 0.714 |
 
 ## Parte 3 - Caixas
 
@@ -40,21 +38,21 @@ Erros de cada caixa verdadeira em relação à caixa estimada associada (maior I
 
 | caixa verdadeira | caixa estimada | posição (mm) | altura z (mm) | yaw (°) | dL (mm) | dW (mm) | dH (mm) | IoU 3D |
 |---|---|---|---|---|---|---|---|---|
-| 0 | 0 | 0.3 | 0.0 | 0.05 | -0.3 | 0.4 | 0.1 | 0.995 |
-| 1 | 1 | 0.3 | 0.2 | 0.16 | -0.0 | -0.1 | -0.6 | 0.988 |
-| 2 | 2 | 0.3 | 0.1 | 0.40 | 0.2 | -0.4 | -0.5 | 0.988 |
+| 0 | 0 | 5.2 | -0.0 | 0.02 | -8.4 | 5.4 | 0.1 | 0.916 |
+| 1 | 2 | 4.7 | -0.0 | 0.41 | -10.8 | 1.4 | 0.4 | 0.916 |
+| 2 | 1 | 4.4 | -0.0 | 0.52 | 0.6 | -2.3 | 0.0 | 0.947 |
 
-IoU 3D médio: **0.990** (uma caixa verdadeira sem caixa estimada conta com IoU 0).
+IoU 3D médio: **0.927** (uma caixa verdadeira sem caixa estimada conta com IoU 0).
 
 ### bounding box (partes/ajuste.npz)
 
 | caixa verdadeira | caixa estimada | posição (mm) | altura z (mm) | yaw (°) | dL (mm) | dW (mm) | dH (mm) | IoU 3D |
 |---|---|---|---|---|---|---|---|---|
-| 0 | 0 | 2.2 | 0.0 | 0.57 | 3.6 | 8.1 | 2.3 | 0.936 |
-| 1 | 1 | 2.9 | 3.7 | 0.04 | 6.3 | 5.9 | -1.9 | 0.864 |
-| 2 | 2 | 2.2 | 0.1 | 0.15 | 5.1 | 6.1 | 2.6 | 0.912 |
+| 0 | 0 | 5.1 | -0.0 | 0.90 | -0.6 | 2.5 | 2.1 | 0.899 |
+| 1 | 2 | 27.5 | -0.0 | 2.19 | -1.9 | 29.4 | 15.8 | 0.551 |
+| 2 | 1 | 5.5 | -0.0 | 0.03 | -2.4 | -1.6 | 2.4 | 0.909 |
 
-IoU 3D médio: **0.904** (uma caixa verdadeira sem caixa estimada conta com IoU 0).
+IoU 3D médio: **0.786** (uma caixa verdadeira sem caixa estimada conta com IoU 0).
 
 
 ## Extra - Fotometria
@@ -64,7 +62,5 @@ cor_000 = s · cor + b de cada imagem, em relação à imagem 000 (o verdadeiro 
 | imagem | s estimado | s verdadeiro | erro de s | b estimado | b verdadeiro | erro de b |
 |---|---|---|---|---|---|---|
 | 000 | 1.000 | 1.000 | 0.000 | +0.000 | +0.000 | 0.000 |
-| 001 | 0.997 | 1.000 | 0.003 | +0.002 | +0.000 | 0.002 |
-| 002 | 0.996 | 1.000 | 0.004 | +0.002 | +0.000 | 0.002 |
-| 003 | 0.998 | 1.000 | 0.002 | +0.001 | +0.000 | 0.001 |
-| média (sem a 000) | | | 0.003 | | | 0.002 |
+| 001 | 1.000 | 1.000 | 0.000 | -0.000 | +0.000 | 0.000 |
+| média (sem a 000) | | | 0.000 | | | 0.000 |
