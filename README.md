@@ -12,7 +12,7 @@ imagens RGB-D ──► Parte 1: registo ──► extra: fotometria ──► P
 Neste relatório explicamos a abordagem de cada parte e a origem de cada técnica, respondemos às questões do
 enunciado e descrevemos as dificuldades que encontrámos. As respostas às questões apoiam-se em experiências feitas
 com as nossas [cenas de desenvolvimento](#cenas-de-desenvolvimento). Os resultados nas cenas do teste estão no fim,
-em [Resultados do teste](#resultados-do-teste); essa secção é gerada pelo `run_test.py` depois de correr as cenas.
+em [Resultados do teste](#resultados-do-teste), essa secção é gerada pelo `run_test.py` depois de correr as cenas.
 
 ## Índice
 
@@ -40,61 +40,102 @@ em [Resultados do teste](#resultados-do-teste); essa secção é gerada pelo `ru
 
 ## Como correr
 
-```
+Todos os comandos correm no PowerShell (por exemplo, o terminal do VS Code), na pasta principal do trabalho.
+
+**Instalar as dependências** (só na primeira vez):
+
+```powershell
 pip install -r requirements.txt
-python run_test.py --scenes <pasta com as cenas> --output results_test   # todas as partes e o avaliador, em cada cena
-python savi/parte1_registo.py --scene <cena> --visualize                 # cada parte em separado, com janelas 3D
-python savi/extra_fotometria.py --scene <cena> --visualize
-python savi/parte2_segmentacao.py --scene <cena> --visualize
-python savi/parte3_ajuste.py --scene <cena> --visualize                  # escreve o result.json
-python savi/avaliador.py --scene <cena> --num_boxes 3                    # compara com o ground truth (avaliacao.md)
-python run_test.py --pull --git                                          # dia do teste: pergunta o repositório das cenas
 ```
 
-No dia do teste, o repositório do **pull** (de onde vêm as cenas) é perguntado: `--pull` sem link faz o
-`run_test.py` pedi-lo antes de começar (ou `--pull <link>`). O do **push** (para onde vão os resultados, com `--git`)
-é sempre o nosso, [SAVI-Carlos-Joao](https://github.com/carloslaranjeira/SAVI-Carlos-Joao). Se o repositório do push
-tiver o nosso histórico, o push é o normal; se tiver outro histórico, vai um commit com o nosso conteúdo por cima do
-último commit de lá, para não enviar o nosso histórico inteiro (as cenas de todos os testes, ~3 GB).
+### Dia do teste, passo a passo
 
-**Comandos git do dia do teste** (PowerShell, na pasta principal; também em `comandos git.txt`). O teste é publicado
-com um commit que só tem `cenas_teste/` e `ENUNCIADO_TESTE.md`; por isso o merge usa `-s ours`, que fica com o nosso
-código, e depois vão-se buscar só as cenas e o enunciado.
+São os comandos do ficheiro `comandos git.txt`. Cada bloco é colado no terminal e só se passa ao seguinte quando
+o anterior acabar sem `fatal` nem `error`. Tudo tem de ser feito na mesma janela do terminal, porque os passos
+seguintes usam as variáveis `$repo_pull` e `$repo_push` do passo 0.
 
-```
-# 0. Repositório do pull (cenas do teste): perguntado. Repositório do push (resultados): sempre o SAVI-Carlos-Joao
+**0. Indicar os repositórios.** Esta linha é colada sozinha: o terminal mostra a pergunta e espera que se cole o
+link do repositório de onde vêm as cenas do teste, seguido de Enter.
+
+```powershell
 $repo_pull = Read-Host "Link do repositório do PULL (cenas do teste)"
-$repo_push = "https://github.com/carloslaranjeira/SAVI-Carlos-Joao.git"
+```
 
-# 1. Guardar o código que ainda não está em commit
+Os resultados vão sempre para o nosso repositório,
+[SAVI-Carlos-Joao](https://github.com/carloslaranjeira/SAVI-Carlos-Joao):
+
+```powershell
+$repo_push = "https://github.com/carloslaranjeira/SAVI-Carlos-Joao.git"
+```
+
+**1. Guardar o nosso código** num commit (se não houver alterações, o git só avisa "nothing to commit"):
+
+```powershell
 git switch main
 git add savi run_test.py README.md requirements.txt docs simulator/configs
 git commit -m "Atualiza o código"
+```
 
-# 2. Pull: juntar o teste, ficando com o nosso código, e trazer só as cenas e o enunciado
+**2. Ir buscar as cenas do teste.** Junta o repositório do teste ao nosso, ficando com o nosso código, apaga as cenas
+e os resultados do teste anterior e traz só `cenas_teste/` e `ENUNCIADO_TESTE.md`:
+
+```powershell
 git fetch $repo_pull main
 git merge -s ours --allow-unrelated-histories FETCH_HEAD -m "Junta as cenas"
 git rm -r -q --ignore-unmatch cenas_teste ENUNCIADO_TESTE.md results_test
 git checkout FETCH_HEAD -- cenas_teste ENUNCIADO_TESTE.md
+```
 
-# 3. Correr o programa nas cenas
+**3. Correr o programa.** Copia as cenas para `test/` e corre as quatro partes e o avaliador em cada cena. No fim de
+cada cena, o programa pede o número real de caixas e mostra as janelas; no fim de todas, reescreve a secção
+[Resultados do teste](#resultados-do-teste) deste README.
+
+```powershell
 Remove-Item -Recurse -Force test -ErrorAction SilentlyContinue
 Copy-Item -Recurse cenas_teste test
 python run_test.py
+```
 
-# 4. Guardar a pasta completa (código, README, docs, cenas e resultados) num commit
+**4. Guardar tudo** (código, README, figuras, cenas e resultados) num commit:
+
+```powershell
 git add -A
 git commit -m "Resultados"
+```
 
-# 5. Push da pasta completa para o SAVI-Carlos-Joao (só o conteúdo, por cima do que lá está)
+**5. Enviar a pasta para o SAVI-Carlos-Joao:**
+
+```powershell
 git fetch $repo_push main
 git push $repo_push "$(git commit-tree 'HEAD^{tree}' -p FETCH_HEAD -m "Resultados"):refs/heads/main"
 ```
 
-O passo 5 envia só o conteúdo da pasta, por cima do último commit do SAVI-Carlos-Joao: um `git push` normal
-tentava enviar o nosso histórico inteiro (as cenas de todos os testes, ~3 GB). Atenção: o `-s ours` do
-passo 2 ignora tudo o que estiver no repositório do pull, incluindo código de um colega; nesse caso, fazer antes um
-merge normal.
+**Rever uma cena depois** (sem voltar a correr tudo):
+
+```powershell
+python run_test.py --ver cena_1
+python savi/avaliador.py --scene test/cena_1 --result results_test/cena_1/result.json --ver
+```
+
+**Porque é que o pull e o push são assim.** O teste é publicado num commit que só tem `cenas_teste/` e
+`ENUNCIADO_TESTE.md`, sem o nosso código. Por isso o merge do passo 2 usa `-s ours`, que mantém o nosso código, e
+depois vai-se buscar só as cenas e o enunciado. Este merge ignora tudo o resto desse repositório: se um de nós tiver
+feito push de código para lá, é preciso fazer antes um merge normal. No passo 5, um `git push` normal enviaria o
+nosso histórico inteiro (as cenas de todos os testes, ~3 GB); o `commit-tree` cria um único commit com o conteúdo
+atual da pasta por cima do último commit do SAVI-Carlos-Joao, e é só esse que é enviado.
+
+### Correr cada parte em separado
+
+Para correr outras cenas ou ver cada parte com as janelas 3D:
+
+```powershell
+python run_test.py --scenes <pasta com as cenas> --output results_test   # todas as partes e o avaliador
+python savi/parte1_registo.py --scene <cena> --visualize
+python savi/extra_fotometria.py --scene <cena> --visualize
+python savi/parte2_segmentacao.py --scene <cena> --visualize
+python savi/parte3_ajuste.py --scene <cena> --visualize                  # escreve o result.json
+python savi/avaliador.py --scene <cena> --num_boxes 3                    # compara com o ground truth
+```
 
 Cada parte lê o que a anterior gravou em `<cena>/partes/`. As partes nunca leem o `ground_truth.json`: só o
 avaliador o usa. O código está em `savi/`; em `docs/` estão as figuras deste relatório, os scripts das experiências
@@ -184,11 +225,11 @@ todos **Nosso**.
 - **Validação de cada par:** se o melhor alinhamento tiver um *score* baixo (< 0.18 em que os pares corretos dão
   0.26–0.48), repetimos com mais esforço (ASIFT, Lowe 0.9, 10 hipóteses). Se continuar baixo, a aresta não é usada e
   a câmara é posicionada pelo outro lado do anel. Num teste, um só par falhado punha uma câmara a 840 mm do sítio (e
-  todas as seguintes); com a validação, o erro máximo ficou em 1.2 mm.
+  todas as seguintes), com a validação, o erro máximo ficou em 1.2 mm.
 - **Câmara acima da mesa:** uma hipótese só é aceite se cada câmara ficar pelo menos 10 cm acima do tampo visto pela
   outra .
 - **Espaço livre:** entre a câmara e a superfície medida em cada pixel não há nada. Uma hipótese que põe mais de 10%
-  dos pontos da outra câmara nesse espaço é descartada (corretas: 1–5%; erradas: 19–40%).
+  dos pontos da outra câmara nesse espaço é descartada (corretas: 1–5%, erradas: 19–40%).
 - **Exposição:** antes de comparar as cores de um par no *score*, corrigimos a exposição da fonte para a do alvo
   (`exposure_corrected`, P06 Ex. 2.2). Sem isto, com Exposure changes, todas as hipóteses tinham *score* ~0.003.
 
@@ -286,16 +327,16 @@ vetor de erros que o `least_squares` minimiza. Todas as caixas são ajustadas ao
 As partes **não usam o número de caixas**: a Parte 2 estima-o e só o avaliador recebe o número real. Em cada
 *cluster*, o número de caixas é o maior de 4 contagens (**Nosso**):
 
-1. **alturas:** topos a alturas diferentes (pilhas, caixas de alturas diferentes);
-2. **cores:** grupos de cor. Um grupo com pelo menos 10% dos pontos conta sempre; com 5% a 10% só conta se 80% dos
+1. **alturas:** topos a alturas diferentes (pilhas, caixas de alturas diferentes).
+2. **cores:** grupos de cor. Um grupo com pelo menos 10% dos pontos conta sempre, com 5% a 10% só conta se 80% dos
    seus pontos formarem uma mancha ligada (DBSCAN de 1 cm) com os dois lados ≥ 5 cm, ou seja, uma caixa pequena.
-   Pontos de outra tonalidade (reflexos, fronteiras) ficam espalhados e não contam;
-3. **juntas no topo:** o topo é cortado em fatias de 1 cm ao longo da fila; uma junta é um salto do centro (> 5 mm)
-   ou da largura (> 1.5 cm) do topo;
-4. **rotações:** direção das paredes (normais quase horizontais, P07 Ex. 5–7), módulo 90°; cada pico do histograma
+   Pontos de outra tonalidade (reflexos, fronteiras) ficam espalhados e não contam.
+3. **juntas no topo:** o topo é cortado em fatias de 1 cm ao longo da fila, uma junta é um salto do centro (> 5 mm)
+   ou da largura (> 1.5 cm) do topo.
+4. **rotações:** direção das paredes (normais quase horizontais, P07 Ex. 5–7), módulo 90°, cada pico do histograma
    circular é uma caixa rodada.
 
-O número de caixas ficou certo em 9 das 10 cenas de desenvolvimento; falha no caso impossível (`level_3_aligned`) e
+O número de caixas ficou certo em 9 das 10 cenas de desenvolvimento, falha no caso impossível (`level_3_aligned`) e
 quando a nuvem tem defeitos que parecem juntas (erros de registo grandes, muito desalinhamento entre cor e
 profundidade).
 
@@ -324,7 +365,7 @@ erradas.
 **Que pontos determinam cada parâmetro? Um ponto no meio do topo da caixa ajuda a estimar o seu comprimento?**
 
 Cada parâmetro é fixado pelos pontos cuja distância muda com ele: a altura pelos pontos do topo, o comprimento e a
-largura pelas faces laterais correspondentes, a posição e o yaw pelas faces laterais. Um ponto no meio do topo **não**
+largura pelas faces laterais correspondentes, a posição e o yaw pelas faces laterais. Um ponto no meio do topo não
 ajuda a estimar o comprimento: a sua distância é ao plano do topo, que não muda se a caixa crescer ao longo de x.
 
 **Porque é que a bounding box é tão sensível ao ruído? Que pontos usa, afinal?**
@@ -386,7 +427,7 @@ Ficheiro: [`savi/extra_fotometria.py`](savi/extra_fotometria.py). Corre entre a 
 
 | passo | técnica | fonte |
 |---|---|---|
-| 1. Pontos vistos por mais do que uma câmara | para cada par de câmaras, as duas nuvens vão para o referencial da câmara 0 (poses da Parte 1), voxel de 1 cm, e os pares de pontos a menos de 1 cm são as correspondências do ICP com a identidade (`evaluate_registration(...).correspondence_set`); ficam de fora as cores saturadas (0 ou 1); até 3000 pares por par de câmaras | **P07** (voxel); **P08** (correspondências do ICP); **P06** Ex. 3 e Ex. 2 |
+| 1. Pontos vistos por mais do que uma câmara | para cada par de câmaras, as duas nuvens vão para o referencial da câmara 0 (poses da Parte 1), voxel de 1 cm, e os pares de pontos a menos de 1 cm são as correspondências do ICP com a identidade (`evaluate_registration(...).correspondence_set`); ficam de fora as cores saturadas (0 ou 1), até 3000 pares por par de câmaras | **P07** (voxel); **P08** (correspondências do ICP); **P06** Ex. 3 e Ex. 2 |
 | 2. s e b de cada imagem em relação à 000 | uma só otimização com `least_squares`: um erro por par de pontos e por canal, `(s_i·cor_i + b_i) − (s_j·cor_j + b_j)`, com a 000 fixa em s = 1, b = 0; entram todos os pares de câmaras; `bounds` e `loss="cauchy"` | **P06** Ex. 2.1–2.3, Ex. 4.3 (`bounds`), Ex. 5 (perda robusta) |
 | 3. Imagens corrigidas | `I' = s · I + b`, limitado a [0, 1] | **P06** Ex. 1 |
 | 4. Nuvens coloridas de novo | cada ponto é projetado com K no seu pixel da imagem corrigida (`u = fx·x/z + cx`) | **Nosso** |
@@ -441,8 +482,6 @@ castanho), sem correção o desvio b de cada imagem mistura as duas caixas e o k
   ignorada pela regra "cada cor com pelo menos 10%", e a caixa vizinha crescia para cobrir as duas (IoU 0.622).
   Passámos a aceitar grupos de 5% a 10% quando formam uma mancha compacta (IoU 0.968), sem mudar a contagem nas
   cenas de desenvolvimento.
-- **OpenCV no Windows:** `cv2.imwrite`/`cv2.imread` não aceitam caminhos com acentos, usamos
-  `cv2.imencode(...).tofile(...)` e `cv2.imdecode`.
 
 ---
 
