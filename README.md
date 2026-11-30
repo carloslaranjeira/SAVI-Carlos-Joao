@@ -139,22 +139,22 @@ encadeamos as poses: `T_0_(i+1) = T_0_i · T_i_(i+1)`.
 | `estimate_normals` | normal de cada ponto (o ICP ponto-a-plano precisa delas) | raio 3 × voxel, 30 vizinhos | **P07** Ex. 5 |
 
 O pré-processamento faz-se uma vez por imagem e por escala do ICP. Sem o filtro de profundidade, o erro de registo
-chegou a ser 24 vezes maior (`level_2` com 5 câmaras: 1.3 mm com o filtro, 30 mm sem ele).
+chegou a ser 24 vezes maior (ex:`level_2` com 5 câmaras: 1.3 mm com o filtro, 30 mm sem ele).
 
 ### Passo 2 — Estimativa inicial
 
 Cada ponto da nuvem vem de um pixel. Projetando a nuvem com a matriz K obtemos o ponto 3D de cada pixel, e as
-associações entre *features* das imagens passam a ser pares de pontos 3D (nota da P08, Ex. 3).
+associações entre *features* das imagens passam a ser pares de pontos 3D.
 
 | técnica | o que faz | fonte |
 |---|---|---|
 | `cv2.SIFT_create` | *keypoints* e descritores em cada imagem | **P04** Ex. 2 |
-| FLANN (`knnMatch`, k = 2) + teste da razão de Lowe (0.8) | associa os descritores e retira as associações ambíguas | **P04** Ex. 3 e 4 |
+| FLANN (`knnMatch`, k = 2) + teste da razão de Lowe| associa os descritores e retira as associações ambíguas | **P04** Ex. 3 e 4 |
 | pixel → ponto 3D | o pixel de cada *keypoint* dá o ponto 3D da nuvem (projeção com K) | **P08** Ex. 3 |
 | `registration_ransac_based_on_correspondence` | transformação rígida a partir dos pares 3D, robusta às associações erradas, com os *checkers* de comprimento das arestas e de distância | **O3D** "Global registration" (para o qual a P08 remete) |
 | RANSAC repetido sem os *inliers* anteriores | várias hipóteses por par (texturas repetidas dão modelos errados com muitos *inliers*) | ideia da deteção sucessiva de planos da **P07** Ex. 3 |
-| ASIFT (`cv2.AffineFeature`) | quando o SIFT dá poucas associações: simula inclinações da imagem e dá 3 a 10 vezes mais associações corretas | **CV** (não está nas aulas) |
-| hipóteses da mesa | cada câmara deteta sozinha o tampo (função da Parte 2); `T_a_b = T_a_mesa · Rz(0° ou 180°) · T_b_mesa⁻¹` fica a ~1 cm da solução | **Nosso** |
+| ASIFT (`cv2.AffineFeature`) | quando o SIFT dá poucas associações: simula inclinações da imagem e dá 3 a 10 vezes mais associações corretas | **CV**  |
+| hipóteses da mesa | cada câmara deteta sozinha o tampo; `T_a_b = T_a_mesa · Rz(0° ou 180°) · T_b_mesa⁻¹` fica a ~1 cm da solução | **Nosso** |
 
 Entre câmaras a 45°, o SIFT dá só 2 a 13 associações corretas em centenas. As *features* 3D (FPFH, **O3D** "Global
 registration") falharam em todos os pares: a cena está cheia de planos com descritores iguais.
@@ -181,12 +181,12 @@ registration") falharam em todos os pares: a cena está cheia de planos com desc
 Foram necessários para o registo não falhar com poucas câmaras (2 a 4, num arco) ou com texturas repetidas. São
 todos **Nosso**.
 
-- **Validação de cada par:** se o melhor alinhamento tiver um *score* baixo (< 0.18; os pares corretos dão
+- **Validação de cada par:** se o melhor alinhamento tiver um *score* baixo (< 0.18 em que os pares corretos dão
   0.26–0.48), repetimos com mais esforço (ASIFT, Lowe 0.9, 10 hipóteses). Se continuar baixo, a aresta não é usada e
   a câmara é posicionada pelo outro lado do anel. Num teste, um só par falhado punha uma câmara a 840 mm do sítio (e
   todas as seguintes); com a validação, o erro máximo ficou em 1.2 mm.
 - **Câmara acima da mesa:** uma hipótese só é aceite se cada câmara ficar pelo menos 10 cm acima do tampo visto pela
-  outra (as hipóteses erradas do chão punham a câmara 2.2 m abaixo da mesa).
+  outra .
 - **Espaço livre:** entre a câmara e a superfície medida em cada pixel não há nada. Uma hipótese que põe mais de 10%
   dos pontos da outra câmara nesse espaço é descartada (corretas: 1–5%; erradas: 19–40%).
 - **Exposição:** antes de comparar as cores de um par no *score*, corrigimos a exposição da fonte para a do alvo
@@ -196,17 +196,17 @@ todos **Nosso**.
 
 **O que acontece ao ICP se retirar o fundo e deixar apenas a mesa e as caixas? Porquê?**
 
-Converge quase as mesmas vezes, mas fica menos exato e, quando falha, falha muito pior. A mesa é um plano: só fixa a
-altura e as duas inclinações, e a nuvem pode deslizar e rodar sobre ela; sobram as faces das caixas, com poucos
+Converge quase as mesmas vezes, mas fica menos exato e, quando falha, falha muito pior. A mesa é um plano, só fixa a
+altura e as duas inclinações e a nuvem pode deslizar e rodar sobre ela, sobram as faces das caixas, com poucos
 pontos. O fundo traz superfícies com muitas orientações e condiciona o problema. No `level_4`, partindo de 3 cm e 3°
-da pose certa, o erro final passou de 0.8 mm (nuvem completa) para 2.0 mm (sem fundo); quando falha, a nuvem
+da pose certa, o erro final passou de 0.8 mm (nuvem completa) para 2.0 mm (sem fundo), quando falha, a nuvem
 escorrega até 1.6–3 m (0.4–1 m com o fundo).
 
 **O que acontece ao erro quando encadeia muitas imagens? A última imagem alinha com a primeira?**
 
 O erro acumula-se: cada pose é o produto das transformações de todos os pares anteriores, por isso o erro de cada par
 passa às câmaras seguintes (no `level_4`, 0.6 mm na câmara 001 e 2.5 mm na 007). A última não alinha exatamente com a
-primeira; o fecho de ciclo (aresta 7 → 0 e grafo de poses) distribui esse desfasamento e baixa o erro da 007 para
+primeira, o fecho de ciclo (aresta 7 → 0 e grafo de poses) distribui esse desfasamento e baixa o erro da 007 para
 1.2 mm.
 
 ![Encadeamento contra grafo de poses](docs/parte1_encadeamento.png)
@@ -214,8 +214,8 @@ primeira; o fecho de ciclo (aresta 7 → 0 e grafo de poses) distribui esse desf
 **Que efeito têm os erros de registo na nuvem de pontos agregada?**
 
 As faces das caixas ficam duplicadas ou engrossadas, porque cada câmara as põe num sítio ligeiramente diferente (1° a
-1.2 m já desloca os pontos ~2 cm). Até 2 mm e 0.2° a otimização quase não perde (IoU 0.97–0.99); com 5 mm e 0.5° já
-aparece uma caixa a mais no `level_4`; com 1 cm e 1° a segmentação vê várias caixas e os dois métodos falham (IoU ~0.2). O
+1.2 m já desloca os pontos ~2 cm). Até 2 mm e 0.2° a otimização quase não perde (IoU 0.97–0.99), com 5 mm e 0.5° já
+aparece uma caixa a mais no `level_4`, com 1 cm e 1° a segmentação vê várias caixas e os dois métodos falham (IoU ~0.2). O
 registo tem de ficar na ordem de 1–2 mm.
 
 ![Efeito dos erros de registo](docs/parte1_efeito_registo.png)
@@ -280,6 +280,26 @@ vetor de erros que o `least_squares` minimiza. Todas as caixas são ajustadas ao
 | 5. Pontos errados | `loss="soft_l1"`, `f_scale` = 4 mm | **P06** Ex. 5 |
 | 6. Visualização | as caixas de cada avaliação ficam guardadas e são desenhadas no fim (animação 3D com `--visualize`) | **P05**/**P06** (desenho da evolução; aqui no fim, porque cada iteração avalia a função 7N+1 vezes) |
 | Cor (Nível 4) | cada caixa tem uma cor; o ponto escolhe a caixa que minimiza `d_geom² + (λ·d_cor)²` | **P06** Ex. 3 (ver [Nível 4](#nível-4-várias-caixas-em-contacto-de-cores-diferentes)) |
+
+### Número de caixas desconhecido
+
+As partes **não usam o número de caixas**: a Parte 2 estima-o e só o avaliador recebe o número real. Em cada
+*cluster*, o número de caixas é o maior de 4 contagens (**Nosso**):
+
+1. **alturas:** topos a alturas diferentes (pilhas, caixas de alturas diferentes);
+2. **cores:** grupos de cor. Um grupo com pelo menos 10% dos pontos conta sempre; com 5% a 10% só conta se 80% dos
+   seus pontos formarem uma mancha ligada (DBSCAN de 1 cm) com os dois lados ≥ 5 cm, ou seja, uma caixa pequena.
+   Pontos de outra tonalidade (reflexos, fronteiras) ficam espalhados e não contam;
+3. **juntas no topo:** o topo é cortado em fatias de 1 cm ao longo da fila; uma junta é um salto do centro (> 5 mm)
+   ou da largura (> 1.5 cm) do topo;
+4. **rotações:** direção das paredes (normais quase horizontais, P07 Ex. 5–7), módulo 90°; cada pico do histograma
+   circular é uma caixa rodada.
+
+O número de caixas ficou certo em 9 das 10 cenas de desenvolvimento; falha no caso impossível (`level_3_aligned`) e
+quando a nuvem tem defeitos que parecem juntas (erros de registo grandes, muito desalinhamento entre cor e
+profundidade).
+
+---
 
 ### Questões da Parte 3
 
@@ -397,25 +417,6 @@ castanho), sem correção o desvio b de cada imagem mistura as duas caixas e o k
 
 ![Efeito na segmentação](docs/extra_segmentacao.png)
 
-### Número de caixas desconhecido
-
-As partes **não usam o número de caixas**: a Parte 2 estima-o e só o avaliador recebe o número real. Em cada
-*cluster*, o número de caixas é o maior de 4 contagens (**Nosso**):
-
-1. **alturas:** topos a alturas diferentes (pilhas, caixas de alturas diferentes);
-2. **cores:** grupos de cor. Um grupo com pelo menos 10% dos pontos conta sempre; com 5% a 10% só conta se 80% dos
-   seus pontos formarem uma mancha ligada (DBSCAN de 1 cm) com os dois lados ≥ 5 cm, ou seja, uma caixa pequena.
-   Pontos de outra tonalidade (reflexos, fronteiras) ficam espalhados e não contam;
-3. **juntas no topo:** o topo é cortado em fatias de 1 cm ao longo da fila; uma junta é um salto do centro (> 5 mm)
-   ou da largura (> 1.5 cm) do topo;
-4. **rotações:** direção das paredes (normais quase horizontais, P07 Ex. 5–7), módulo 90°; cada pico do histograma
-   circular é uma caixa rodada.
-
-O número de caixas ficou certo em 9 das 10 cenas de desenvolvimento; falha no caso impossível (`level_3_aligned`) e
-quando a nuvem tem defeitos que parecem juntas (erros de registo grandes, muito desalinhamento entre cor e
-profundidade).
-
----
 
 ## Dificuldades encontradas
 
@@ -427,12 +428,12 @@ profundidade).
   e o teste do espaço livre subiram o IoU médio dessas cenas de 0.21 para ~0.97.
 - **Deteção da mesa:** o RANSAC encontrava o chão ou planos a cortar paredes. Passámos a detetar primeiro o chão e a
   procurar a mesa entre 0.5 e 1.0 m acima dele (P08 Ex. 4).
-- **Cor das faces escuras:** em Lab perdiam a cor; a cromaticidade (r, g) resolveu.
+- **Cor das faces escuras:** em Lab perdiam a cor, a cromaticidade (r, g) resolveu.
 - **Mínimos locais na otimização:** com caixas da mesma cor em contacto, uma divisão inicial má deixava a otimização
   presa (IoU 0.21–0.60). Resolvemos com a divisão pelos degraus do contorno e duas estimativas iniciais.
 - **Caixas a crescer, encolher ou sobrepor-se sem o erro mudar:** cobertura, normais e sobreposição (questões da
   Parte 3).
-- **Pilhas da mesma cor com a caixa de cima rodada:** o topo da caixa de baixo só se vê aos pedaços; juntámos os
+- **Pilhas da mesma cor com a caixa de cima rodada:** o topo da caixa de baixo só se vê aos pedaços, juntámos os
   pedaços à mesma altura e usámos as paredes laterais (IoU de 0.46–0.49 para 0.97–0.98).
 - **Exposure changes:** sem corrigir a exposição, o registo escolhia hipóteses erradas (uma câmara a 2.35 m do
   sítio), e a primeira correção fotométrica, em cadeia, acumulava erro.
@@ -440,7 +441,7 @@ profundidade).
   ignorada pela regra "cada cor com pelo menos 10%", e a caixa vizinha crescia para cobrir as duas (IoU 0.622).
   Passámos a aceitar grupos de 5% a 10% quando formam uma mancha compacta (IoU 0.968), sem mudar a contagem nas
   cenas de desenvolvimento.
-- **OpenCV no Windows:** `cv2.imwrite`/`cv2.imread` não aceitam caminhos com acentos; usamos
+- **OpenCV no Windows:** `cv2.imwrite`/`cv2.imread` não aceitam caminhos com acentos, usamos
   `cv2.imencode(...).tofile(...)` e `cv2.imdecode`.
 
 ---
