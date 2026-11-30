@@ -25,8 +25,8 @@ Caixas encontradas: 3, reais: 3 (3 conjuntos de pontos).
 
 | caixa verdadeira | conjunto | pontos do conjunto | precisão | recall |
 |---|---|---|---|---|
-| 0 | 1 | 4540 | 0.997 | 0.685 |
-| 1 | 0 | 6170 | 0.996 | 0.691 |
+| 0 | 0 | 4546 | 0.997 | 0.685 |
+| 1 | 1 | 6166 | 0.996 | 0.692 |
 | 2 | 2 | 2260 | 0.990 | 0.739 |
 | média | | | 0.994 | 0.705 |
 
@@ -38,21 +38,21 @@ Erros de cada caixa verdadeira em relação à caixa estimada associada (maior I
 
 | caixa verdadeira | caixa estimada | posição (mm) | altura z (mm) | yaw (°) | dL (mm) | dW (mm) | dH (mm) | IoU 3D |
 |---|---|---|---|---|---|---|---|---|
-| 0 | 1 | 0.9 | 0.0 | 0.01 | -5.3 | 1.3 | -0.1 | 0.961 |
-| 1 | 0 | 1.7 | 0.0 | 0.02 | 3.4 | -2.3 | -0.2 | 0.956 |
-| 2 | 2 | 31.9 | -0.0 | 0.28 | -2.0 | -65.8 | 0.0 | 0.602 |
+| 0 | 1 | 1.8 | 0.0 | 0.01 | -5.6 | 3.4 | -0.0 | 0.941 |
+| 1 | 0 | 1.7 | 0.0 | 0.02 | 3.5 | -2.1 | -0.1 | 0.958 |
+| 2 | 2 | 31.7 | -0.0 | 0.14 | -2.0 | -68.0 | -0.0 | 0.588 |
 
-IoU 3D médio: **0.840** (uma caixa verdadeira sem caixa estimada conta com IoU 0).
+IoU 3D médio: **0.829** (uma caixa verdadeira sem caixa estimada conta com IoU 0).
 
 ### bounding box (partes/ajuste.npz)
 
 | caixa verdadeira | caixa estimada | posição (mm) | altura z (mm) | yaw (°) | dL (mm) | dW (mm) | dH (mm) | IoU 3D |
 |---|---|---|---|---|---|---|---|---|
-| 0 | 1 | 40.6 | 0.0 | 0.37 | -5.1 | -19.2 | 33.5 | 0.364 |
-| 1 | 0 | 4.7 | 0.0 | 0.14 | 2.6 | 0.8 | 2.1 | 0.889 |
-| 2 | 2 | 43.1 | 0.0 | 0.25 | 32.0 | -61.9 | 27.4 | 0.433 |
+| 0 | 1 | 40.5 | 0.0 | 0.77 | -5.2 | -19.0 | 33.4 | 0.365 |
+| 1 | 0 | 4.7 | 0.0 | 0.14 | 2.7 | 1.0 | 2.1 | 0.891 |
+| 2 | 2 | 43.0 | 0.0 | 0.37 | 32.1 | -61.6 | 27.3 | 0.434 |
 
-IoU 3D médio: **0.562** (uma caixa verdadeira sem caixa estimada conta com IoU 0).
+IoU 3D médio: **0.563** (uma caixa verdadeira sem caixa estimada conta com IoU 0).
 
 
 ## Extra - Fotometria
@@ -71,6 +71,6 @@ A Parte 2 correu três vezes sobre a nuvem junta com as poses verdadeiras (em `p
 
 | cores | erro de cor | caixas estimadas | clusters separados por cor | conjuntos | precisão | recall | caixas sem conjunto |
 |---|---|---|---|---|---|---|---|
-| sem correção | 0.1575 | 3 de 3 | 0 de 2 | 2 | 0.785 | 0.718 | 1 |
-| s e b estimados | 0.0224 | 3 de 3 | 1 de 2 | 3 | 0.992 | 0.702 | 0 |
-| s e b verdadeiros | 0.0224 | 3 de 3 | 1 de 2 | 3 | 0.992 | 0.708 | 0 |
+| sem correção | 0.1575 | 3 de 3 | 0 de 2 | 2 | 0.786 | 0.720 | 1 |
+| s e b estimados | 0.0224 | 3 de 3 | 1 de 2 | 3 | 0.992 | 0.703 | 0 |
+| s e b verdadeiros | 0.0224 | 3 de 3 | 1 de 2 | 3 | 0.992 | 0.701 | 0 |

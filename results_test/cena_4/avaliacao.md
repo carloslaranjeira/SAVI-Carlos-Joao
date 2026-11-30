@@ -27,10 +27,10 @@ Caixas encontradas: 3, reais: 3 (3 conjuntos de pontos).
 
 | caixa verdadeira | conjunto | pontos do conjunto | precisão | recall |
 |---|---|---|---|---|
-| 0 | 0 | 15063 | 0.995 | 0.669 |
-| 1 | 1 | 6213 | 0.995 | 0.672 |
-| 2 | 2 | 9183 | 0.985 | 0.650 |
-| média | | | 0.992 | 0.664 |
+| 0 | 0 | 15062 | 0.995 | 0.669 |
+| 1 | 1 | 6212 | 0.995 | 0.671 |
+| 2 | 2 | 9177 | 0.985 | 0.650 |
+| média | | | 0.992 | 0.663 |
 
 ## Parte 3 - Caixas
 
@@ -40,9 +40,9 @@ Erros de cada caixa verdadeira em relação à caixa estimada associada (maior I
 
 | caixa verdadeira | caixa estimada | posição (mm) | altura z (mm) | yaw (°) | dL (mm) | dW (mm) | dH (mm) | IoU 3D |
 |---|---|---|---|---|---|---|---|---|
-| 0 | 0 | 0.3 | 0.0 | 0.08 | -0.2 | 0.4 | 0.0 | 0.995 |
-| 1 | 1 | 0.2 | 0.0 | 0.42 | -0.2 | -0.3 | -0.4 | 0.987 |
-| 2 | 2 | 0.4 | 0.1 | 0.44 | 0.1 | -0.4 | -0.5 | 0.987 |
+| 0 | 0 | 0.3 | 0.0 | 0.05 | -0.3 | 0.4 | 0.1 | 0.995 |
+| 1 | 1 | 0.3 | 0.2 | 0.16 | -0.0 | -0.1 | -0.6 | 0.988 |
+| 2 | 2 | 0.3 | 0.1 | 0.40 | 0.2 | -0.4 | -0.5 | 0.988 |
 
 IoU 3D médio: **0.990** (uma caixa verdadeira sem caixa estimada conta com IoU 0).
 
@@ -51,10 +51,10 @@ IoU 3D médio: **0.990** (uma caixa verdadeira sem caixa estimada conta com IoU 
 | caixa verdadeira | caixa estimada | posição (mm) | altura z (mm) | yaw (°) | dL (mm) | dW (mm) | dH (mm) | IoU 3D |
 |---|---|---|---|---|---|---|---|---|
 | 0 | 0 | 2.2 | 0.0 | 0.57 | 3.6 | 8.1 | 2.3 | 0.936 |
-| 1 | 1 | 3.1 | 3.8 | 0.04 | 6.5 | 5.8 | -1.8 | 0.861 |
+| 1 | 1 | 2.9 | 3.7 | 0.04 | 6.3 | 5.9 | -1.9 | 0.864 |
 | 2 | 2 | 2.2 | 0.1 | 0.15 | 5.1 | 6.1 | 2.6 | 0.912 |
 
-IoU 3D médio: **0.903** (uma caixa verdadeira sem caixa estimada conta com IoU 0).
+IoU 3D médio: **0.904** (uma caixa verdadeira sem caixa estimada conta com IoU 0).
 
 
 ## Extra - Fotometria

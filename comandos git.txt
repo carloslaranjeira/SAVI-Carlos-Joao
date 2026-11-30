@@ -27,7 +27,6 @@ Remove-Item -Recurse -Force test -ErrorAction SilentlyContinue
 Copy-Item -Recurse cenas_teste test
 python run_test.py
 
-
 # 4. Guardar a pasta completa (código, README, docs, cenas e resultados) num commit
 
 git add -A

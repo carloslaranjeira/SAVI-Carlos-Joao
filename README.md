@@ -449,7 +449,7 @@ profundidade).
 
 
 <!-- RESULTADOS:INICIO -->
-_Resultados obtidos pelo nosso sistema nas cenas do teste (`results_test/`, 2026-11-26 14:50); secção gerada pelo `run_test.py`._
+_Resultados obtidos pelo nosso sistema nas cenas do teste (`results_test/`, 2026-11-30 10:32); secção gerada pelo `run_test.py`._
 
 5 cenas; 5 com ground truth; 2 com Exposure changes (cena_3, cena_5).
 
@@ -459,12 +459,12 @@ _Resultados obtidos pelo nosso sistema nas cenas do teste (`results_test/`, 2026
 
 | cena | imagens | câmaras registadas | caixas encontradas / reais | IoU otimização | IoU bounding box |
 |---|---|---|---|---|---|
-| `cena_1` | 2 | 2 | 2 / 2 | **0.974** | 0.925 |
+| `cena_1` | 2 | 2 | 2 / 2 | **0.974** | 0.745 |
 | `cena_2` | 1 | 1 | 3 / 3 | **0.942** | 0.859 |
-| `cena_3` | 2 | 2 | 3 / 3 | **0.840** | 0.562 |
-| `cena_4` | 4 | 4 | 3 / 3 | **0.990** | 0.903 |
-| `cena_5` | 3 | 3 | 1 / 1 | **0.985** | 0.911 |
-| **média** | | | | **0.946** | 0.832 |
+| `cena_3` | 2 | 2 | 3 / 3 | **0.829** | 0.563 |
+| `cena_4` | 4 | 4 | 3 / 3 | **0.990** | 0.904 |
+| `cena_5` | 3 | 3 | 1 / 1 | **0.984** | 0.912 |
+| **média** | | | | **0.944** | 0.797 |
 
 ![IoU 3D médio por cena](docs/teste/iou.png)
 
@@ -474,10 +474,10 @@ Erro de cada câmara em relação ao ground truth (`E = T_gt⁻¹ · T_est`), m�
 
 | cena | imagens | translação média (mm) | rotação média (°) | translação máx. (mm) | rotação máx. (°) |
 |---|---|---|---|---|---|
-| `cena_1` | 2 | 2.41 | 0.045 | 2.41 | 0.045 |
+| `cena_1` | 2 | 2.40 | 0.046 | 2.40 | 0.046 |
 | `cena_3` | 2 | 0.52 | 0.007 | 0.52 | 0.007 |
 | `cena_4` | 4 | 0.61 | 0.029 | 1.18 | 0.036 |
-| `cena_5` | 3 | 1.69 | 0.036 | 1.90 | 0.037 |
+| `cena_5` | 3 | 1.65 | 0.033 | 1.90 | 0.037 |
 
 Nuvem agregada de cada cena com as poses estimadas: cor dos pixels e uma cor por câmara.
 
@@ -500,7 +500,7 @@ Avaliação só da segmentação (nuvens juntas com as poses verdadeiras; pontos
 | `cena_1` | 2 / 2 | 0.989 | 0.704 |
 | `cena_2` | 3 / 3 | 0.984 | 0.773 |
 | `cena_3` | 3 / 3 | 0.994 | 0.705 |
-| `cena_4` | 3 / 3 | 0.992 | 0.664 |
+| `cena_4` | 3 / 3 | 0.992 | 0.663 |
 | `cena_5` | 1 / 1 | 0.992 | 0.683 |
 
 O *recall* fica abaixo de 1 de propósito: a referência inclui os pontos até 8 mm acima da mesa e a margem de 5 mm, que a segmentação retira. Nas caixas da mesma cor em contacto, os conjuntos vêm da divisão inicial da Parte 3, que a otimização depois corrige.
@@ -517,18 +517,18 @@ Erros da otimização em cada caixa verdadeira (associação pelo IoU 3D, com as
 
 | cena | caixa | posição (mm) | altura z (mm) | yaw (°) | dL (mm) | dW (mm) | dH (mm) | IoU otimização | IoU bounding box |
 |---|---|---|---|---|---|---|---|---|---|
-| `cena_1` | 0 | 1.8 | 0.0 | 0.10 | -3.6 | 1.4 | -0.0 | **0.976** | 0.918 |
-| `cena_1` | 1 | 1.7 | 0.0 | 0.01 | -2.9 | 1.6 | -0.5 | **0.971** | 0.932 |
+| `cena_1` | 0 | 1.8 | 0.0 | 0.11 | -3.6 | 1.4 | -0.0 | **0.976** | 0.918 |
+| `cena_1` | 1 | 1.7 | 0.0 | 0.01 | -2.9 | 1.6 | -0.4 | **0.972** | 0.572 |
 | `cena_2` | 0 | 1.8 | 0.0 | 0.16 | -3.3 | -2.2 | -0.0 | **0.973** | 0.932 |
 | `cena_2` | 1 | 2.6 | -0.0 | 0.17 | -2.5 | -4.7 | 0.1 | **0.960** | 0.867 |
 | `cena_2` | 2 | 2.9 | -0.0 | 0.14 | -4.8 | -9.6 | 0.0 | **0.893** | 0.778 |
-| `cena_3` | 0 | 0.9 | 0.0 | 0.01 | -5.3 | 1.3 | -0.1 | **0.961** | 0.364 |
-| `cena_3` | 1 | 1.7 | 0.0 | 0.02 | 3.4 | -2.3 | -0.2 | **0.956** | 0.889 |
-| `cena_3` | 2 | 31.9 | -0.0 | 0.28 | -2.0 | -65.8 | 0.0 | **0.602** | 0.433 |
-| `cena_4` | 0 | 0.3 | 0.0 | 0.08 | -0.2 | 0.4 | 0.0 | **0.995** | 0.936 |
-| `cena_4` | 1 | 0.2 | 0.0 | 0.42 | -0.2 | -0.3 | -0.4 | **0.987** | 0.861 |
-| `cena_4` | 2 | 0.4 | 0.1 | 0.44 | 0.1 | -0.4 | -0.5 | **0.987** | 0.912 |
-| `cena_5` | 0 | 0.8 | -0.0 | 0.16 | -1.4 | -1.1 | -0.3 | **0.985** | 0.911 |
+| `cena_3` | 0 | 1.8 | 0.0 | 0.01 | -5.6 | 3.4 | -0.0 | **0.941** | 0.365 |
+| `cena_3` | 1 | 1.7 | 0.0 | 0.02 | 3.5 | -2.1 | -0.1 | **0.958** | 0.891 |
+| `cena_3` | 2 | 31.7 | -0.0 | 0.14 | -2.0 | -68.0 | -0.0 | **0.588** | 0.434 |
+| `cena_4` | 0 | 0.3 | 0.0 | 0.05 | -0.3 | 0.4 | 0.1 | **0.995** | 0.936 |
+| `cena_4` | 1 | 0.3 | 0.2 | 0.16 | -0.0 | -0.1 | -0.6 | **0.988** | 0.864 |
+| `cena_4` | 2 | 0.3 | 0.1 | 0.40 | 0.2 | -0.4 | -0.5 | **0.988** | 0.912 |
+| `cena_5` | 0 | 0.9 | -0.0 | 0.13 | -1.6 | -1.1 | -0.3 | **0.984** | 0.912 |
 
 ### Extra — Correção fotométrica
 
@@ -538,10 +538,10 @@ s e b de cada imagem em relação à 000 (que é a referência):
 |---|---|---|---|---|---|---|---|
 | `cena_3` | 001 | 1.065 | +0.129 | 1.066 | +0.129 | 0.001 | 0.000 |
 | `cena_5` | 001 | 1.164 | +0.139 | 1.168 | +0.137 | 0.004 | 0.001 |
-| `cena_5` | 002 | 0.807 | +0.109 | 0.808 | +0.108 | 0.001 | 0.001 |
+| `cena_5` | 002 | 0.806 | +0.110 | 0.808 | +0.108 | 0.002 | 0.001 |
 
 - `cena_3`: erro de cor nos pontos vistos por mais do que uma câmara 0.157 sem correção → 0.021 com correção.
-- `cena_5`: erro de cor nos pontos vistos por mais do que uma câmara 0.154 sem correção → 0.015 com correção.
+- `cena_5`: erro de cor nos pontos vistos por mais do que uma câmara 0.153 sem correção → 0.015 com correção.
 
 Imagens de `cena_3`: em cima as originais, em baixo as corrigidas.
 
