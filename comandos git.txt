@@ -6,7 +6,7 @@
 
 # 0. ANTES DE TUDO: o repositório do PULL (de onde vêm as cenas do teste) é PERGUNTADO; o do PUSH (para onde
 #    vão os resultados) é sempre o SAVI-Carlos-Joao.
-$repo_pull = Read-Host "Link do repositório do PULL (cenas do teste)"
+$repo_pull = "https://github.com/miguelriemoliveira/SAVI_26-27"
 $repo_push = "https://github.com/carloslaranjeira/SAVI-Carlos-Joao.git"
 
 # 1. Guardar o trabalho que ainda não está em commit (se não houver nada, o commit só avisa "nothing to commit")
@@ -18,13 +18,14 @@ git commit -m "Atualiza o código"
 
 git fetch $repo_pull main
 git merge -s ours --allow-unrelated-histories FETCH_HEAD -m "Junta as cenas"
-git rm -r -q --ignore-unmatch cenas_teste ENUNCIADO_TESTE.md results_test
-git checkout FETCH_HEAD -- cenas_teste ENUNCIADO_TESTE.md
+git rm -r -q --ignore-unmatch cenas_apresentacao results_test
+git checkout FETCH_HEAD -- Trabalho1/cenas_da_apresentacao
+git mv Trabalho1/cenas_da_apresentacao cenas_apresentacao
 
 # 3. Pôr as cenas em test/ e correr o programa (pede o número real de caixas no fim de cada cena)
 
 Remove-Item -Recurse -Force test -ErrorAction SilentlyContinue
-Copy-Item -Recurse cenas_teste test
+Copy-Item -Recurse cenas_apresentacao test
 python run_test.py
 
 # 4. Guardar a pasta completa (código, README, docs, cenas e resultados) num commit

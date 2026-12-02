@@ -54,14 +54,13 @@ São os comandos do ficheiro `comandos git.txt`. Cada bloco é colado no termina
 o anterior acabar sem `fatal` nem `error`. Tudo tem de ser feito na mesma janela do terminal, porque os passos
 seguintes usam as variáveis `$repo_pull` e `$repo_push` do passo 0.
 
-**0. Indicar os repositórios.** Esta linha é colada sozinha: o terminal mostra a pergunta e espera que se cole o
-link do repositório de onde vêm as cenas do teste, seguido de Enter.
+**0. Indicar os repositórios.** O repositório das cenas vem do repositório da disciplina:
 
 ```powershell
-$repo_pull = Read-Host "Link do repositório do PULL (cenas do teste)"
+$repo_pull = "https://github.com/miguelriemoliveira/SAVI_26-27"
 ```
 
-Os resultados vão sempre para o nosso repositório,
+Os resultados vão para o nosso repositório,
 [SAVI-Carlos-Joao](https://github.com/carloslaranjeira/SAVI-Carlos-Joao):
 
 ```powershell
@@ -77,13 +76,14 @@ git commit -m "Atualiza o código"
 ```
 
 **2. Ir buscar as cenas do teste.** Junta o repositório do teste ao nosso, ficando com o nosso código, apaga as cenas
-e os resultados do teste anterior e traz só `cenas_teste/` e `ENUNCIADO_TESTE.md`:
+e os resultados do teste anterior e traz só `cenas_apresentacao/` e `README.md` da pasta `Trabalho1`:
 
 ```powershell
-git fetch $repo_pull main
+git fetch https://github.com/miguelriemoliveira/SAVI_26-27 main
 git merge -s ours --allow-unrelated-histories FETCH_HEAD -m "Junta as cenas"
-git rm -r -q --ignore-unmatch cenas_teste ENUNCIADO_TESTE.md results_test
-git checkout FETCH_HEAD -- cenas_teste ENUNCIADO_TESTE.md
+git rm -r -q --ignore-unmatch cenas_apresentacao results_test
+git checkout FETCH_HEAD -- Trabalho1/cenas_da_apresentacao
+git mv Trabalho1/cenas_da_apresentacao cenas_apresentacao
 ```
 
 **3. Correr o programa.** Copia as cenas para `test/` e corre as quatro partes e o avaliador em cada cena. No fim de
@@ -92,7 +92,7 @@ cada cena, o programa pede o número real de caixas e mostra as janelas; no fim 
 
 ```powershell
 Remove-Item -Recurse -Force test -ErrorAction SilentlyContinue
-Copy-Item -Recurse cenas_teste test
+Copy-Item -Recurse cenas_apresentacao test
 python run_test.py
 ```
 
@@ -456,21 +456,12 @@ castanho), sem correção o desvio b de cada imagem mistura as duas caixas e o k
 
 - **Registo com 45° entre câmaras:** poucas associações SIFT corretas e texturas repetidas (chão, livros) com mais
   *inliers* do que o modelo correto; o FPFH falhou em todos os pares. Resolvemos com o ASIFT, várias hipóteses por
-  par, a escolha pelo alinhamento das nuvens com cor, a validação de cada par e o grafo de poses. Foi a parte mais
-  demorada.
-- **Poucas câmaras (2 a 4, num arco):** sem fecho de ciclo, um par falhado não tem alternativa. As hipóteses da mesa
-  e o teste do espaço livre subiram o IoU médio dessas cenas de 0.21 para ~0.97.
+  par, a escolha pelo alinhamento das nuvens com cor, a validação de cada par e o grafo de poses.
 - **Deteção da mesa:** o RANSAC encontrava o chão ou planos a cortar paredes. Passámos a detetar primeiro o chão e a
-  procurar a mesa entre 0.5 e 1.0 m acima dele (P08 Ex. 4).
-- **Cor das faces escuras:** em Lab perdiam a cor, a cromaticidade (r, g) resolveu.
-- **Mínimos locais na otimização:** com caixas da mesma cor em contacto, uma divisão inicial má deixava a otimização
-  presa (IoU 0.21–0.60). Resolvemos com a divisão pelos degraus do contorno e duas estimativas iniciais.
-- **Caixas a crescer, encolher ou sobrepor-se sem o erro mudar:** cobertura, normais e sobreposição (questões da
-  Parte 3).
+  procurar a mesa entre 0.5 e 1.0 m acima dele.
 - **Pilhas da mesma cor com a caixa de cima rodada:** o topo da caixa de baixo só se vê aos pedaços, juntámos os
   pedaços à mesma altura e usámos as paredes laterais (IoU de 0.46–0.49 para 0.97–0.98).
-- **Exposure changes:** sem corrigir a exposição, o registo escolhia hipóteses erradas (uma câmara a 2.35 m do
-  sítio), e a primeira correção fotométrica, em cadeia, acumulava erro.
+- **Exposure changes:** sem corrigir a exposição, o registo escolhia hipóteses erradas, e a primeira correção fotométrica, em cadeia, acumulava erro.
 - **Caixa pequena encostada a uma grande:** numa cena de teste, uma caixa com 9.2% dos pontos do *cluster* era
   ignorada pela regra "cada cor com pelo menos 10%", e a caixa vizinha crescia para cobrir as duas (IoU 0.622).
   Passámos a aceitar grupos de 5% a 10% quando formam uma mancha compacta (IoU 0.968), sem mudar a contagem nas
@@ -482,9 +473,9 @@ castanho), sem correção o desvio b de cada imagem mistura as duas caixas e o k
 
 
 <!-- RESULTADOS:INICIO -->
-_Resultados obtidos pelo nosso sistema nas cenas do teste (`results_test/`, 2026-11-30 13:19); secção gerada pelo `run_test.py`._
+_Resultados obtidos pelo nosso sistema nas cenas do teste (`results_test/`, 2026-12-02 15:47); secção gerada pelo `run_test.py`._
 
-5 cenas; 5 com ground truth; 2 com Exposure changes (cena_1, cena_2).
+5 cenas; 0 com ground truth; 0 com Exposure changes.
 
 ![Cenas do teste](docs/teste/cenas.png)
 
@@ -492,33 +483,19 @@ _Resultados obtidos pelo nosso sistema nas cenas do teste (`results_test/`, 2026
 
 | cena | imagens | câmaras registadas | caixas encontradas / reais | IoU otimização | IoU bounding box |
 |---|---|---|---|---|---|
-| `cena_1` | 4 | 4 | 2 / 2 | **0.984** | 0.919 |
-| `cena_2` | 3 | 3 | 2 / 2 | **0.919** | 0.890 |
-| `cena_3` | 3 | 3 | 2 / 2 | **0.976** | 0.902 |
-| `cena_4` | 2 | 2 | 3 / 3 | **0.927** | 0.786 |
-| `cena_5` | 1 | 1 | 3 / 3 | **0.970** | 0.851 |
-| **média** | | | | **0.955** | 0.870 |
+| `cena_1` | 7 | 7 | 3 / ? | — | — |
+| `cena_2` | 8 | 8 | 3 / ? | — | — |
+| `cena_3` | 10 | 10 | 3 / ? | — | — |
+| `cena_4` | 8 | 8 | 3 / ? | — | — |
+| `cena_5` | 8 | 8 | 4 / ? | — | — |
 
-![IoU 3D médio por cena](docs/teste/iou.png)
+As cenas não têm `ground_truth.json`, por isso não há erros: as tabelas mostram o que o sistema estimou. O IoU é calculado pelo professor.
 
 ### Parte 1 — Registo
-
-Erro de cada câmara em relação ao ground truth (`E = T_gt⁻¹ · T_est`), média sem a câmara 000 e máximo; os erros de cada câmara estão em `results_test/<cena>/avaliacao.md`:
-
-| cena | imagens | translação média (mm) | rotação média (°) | translação máx. (mm) | rotação máx. (°) |
-|---|---|---|---|---|---|
-| `cena_1` | 4 | 0.94 | 0.024 | 1.10 | 0.038 |
-| `cena_2` | 3 | 3.24 | 0.211 | 5.94 | 0.406 |
-| `cena_3` | 3 | 0.53 | 0.034 | 0.66 | 0.044 |
-| `cena_4` | 2 | 0.30 | 0.018 | 0.30 | 0.018 |
 
 Nuvem agregada de cada cena com as poses estimadas: cor dos pixels e uma cor por câmara.
 
 ![Nuvens agregadas](docs/teste/parte1_nuvens.png)
-
-Nuvem com as poses estimadas (vermelho) sobre a nuvem com as poses verdadeiras (verde), de perto:
-
-![Sobreposição com o ground truth](docs/teste/parte1_sobreposicao.png)
 
 ### Parte 2 — Segmentação
 
@@ -526,21 +503,9 @@ Objetos isolados do resto da nuvem agregada (a cinzento), uma cor por conjunto d
 
 ![Segmentação](docs/teste/parte2_segmentacao.png)
 
-Avaliação só da segmentação (nuvens juntas com as poses verdadeiras; pontos de cada caixa verdadeira com 5 mm de margem):
-
-| cena | caixas encontradas / reais | precisão média | recall médio |
-|---|---|---|---|
-| `cena_1` | 2 / 2 | 0.991 | 0.674 |
-| `cena_2` | 2 / 2 | 0.989 | 0.685 |
-| `cena_3` | 2 / 2 | 0.993 | 0.659 |
-| `cena_4` | 3 / 3 | 0.992 | 0.714 |
-| `cena_5` | 3 / 3 | 0.999 | 0.747 |
-
-O *recall* fica abaixo de 1 de propósito: a referência inclui os pontos até 8 mm acima da mesa e a margem de 5 mm, que a segmentação retira. Nas caixas da mesma cor em contacto, os conjuntos vêm da divisão inicial da Parte 3, que a otimização depois corrige.
-
 ### Parte 3 — Caixas
 
-Vista de cima de cada cena (referencial da mesa): preto = ground truth, cinzento a tracejado = bounding box, cores = otimização.
+Vista de cima de cada cena (referencial da mesa): cinzento a tracejado = bounding box, cores = otimização.
 
 ![Vistas de cima](docs/teste/parte3_vistas_de_cima.png)
 
@@ -550,40 +515,25 @@ Custo da otimização em cada iteração, em todas as cenas (a iteração 0 é a
 
 ![Custo em cada iteração](docs/teste/parte3_custo.png)
 
-Erros da otimização em cada caixa verdadeira (associação pelo IoU 3D, com as simetrias da caixa; dL, dW, dH = estimado − verdadeiro) e IoU 3D dos dois métodos. O n.º da caixa (0, 1, 2, ...) é o número de cada caixa verdadeira da cena, pela ordem do `ground_truth.json`:
+Caixas estimadas (otimização, referencial da mesa; `z` = altura da base acima da mesa; o n.º da caixa (0, 1, 2, ...) é o número de cada caixa estimada na cena):
 
-| cena | iterações | n.º da caixa | posição (mm) | altura z (mm) | yaw (°) | dL (mm) | dW (mm) | dH (mm) | IoU otimização | IoU bounding box |
-|---|---|---|---|---|---|---|---|---|---|---|
-| `cena_1` | 21 | 0 | 0.7 | 0.1 | 0.00 | -0.5 | -0.2 | -0.4 | **0.987** | 0.924 |
-| `cena_1` |  | 1 | 0.3 | 0.1 | 0.20 | -0.3 | -2.6 | 0.1 | **0.980** | 0.914 |
-| `cena_2` | 18 | 0 | 1.8 | 0.0 | 0.05 | -1.6 | 3.0 | -0.3 | **0.965** | 0.921 |
-| `cena_2` |  | 1 | 7.2 | -0.0 | 0.28 | -2.4 | -17.8 | 0.3 | **0.873** | 0.860 |
-| `cena_3` | 15 | 0 | 1.7 | 0.0 | 0.07 | -3.0 | -0.7 | -0.1 | **0.972** | 0.876 |
-| `cena_3` |  | 1 | 1.2 | 0.0 | 0.03 | -0.4 | -1.5 | -0.2 | **0.980** | 0.928 |
-| `cena_4` | 19 | 0 | 5.2 | -0.0 | 0.02 | -8.4 | 5.4 | 0.1 | **0.916** | 0.899 |
-| `cena_4` |  | 1 | 4.7 | -0.0 | 0.41 | -10.8 | 1.4 | 0.4 | **0.916** | 0.551 |
-| `cena_4` |  | 2 | 4.4 | -0.0 | 0.52 | 0.6 | -2.3 | 0.0 | **0.947** | 0.909 |
-| `cena_5` | 13 | 0 | 1.8 | -0.0 | 0.01 | -4.1 | -2.2 | 0.1 | **0.975** | 0.853 |
-| `cena_5` |  | 1 | 1.0 | 0.1 | 0.10 | 1.4 | -0.5 | -0.3 | **0.981** | 0.846 |
-| `cena_5` |  | 2 | 2.7 | -0.0 | 0.00 | -4.0 | -4.0 | 0.2 | **0.956** | 0.855 |
-
-### Extra — Correção fotométrica
-
-s e b de cada imagem em relação à 000 (que é a referência):
-
-| cena | imagem | s estimado | b estimado | s verdadeiro | b verdadeiro | erro de s | erro de b |
-|---|---|---|---|---|---|---|---|
-| `cena_1` | 001 | 0.891 | +0.017 | 0.895 | +0.014 | 0.004 | 0.003 |
-| `cena_1` | 002 | 1.013 | +0.080 | 1.018 | +0.077 | 0.005 | 0.003 |
-| `cena_1` | 003 | 1.171 | +0.051 | 1.179 | +0.048 | 0.007 | 0.004 |
-| `cena_2` | 001 | 0.863 | -0.022 | 0.865 | -0.024 | 0.002 | 0.002 |
-| `cena_2` | 002 | 1.211 | -0.049 | 1.216 | -0.053 | 0.006 | 0.004 |
-
-- `cena_1`: erro de cor nos pontos vistos por mais do que uma câmara 0.114 sem correção → 0.023 com correção.
-- `cena_2`: erro de cor nos pontos vistos por mais do que uma câmara 0.111 sem correção → 0.017 com correção.
-
-Imagens de `cena_1`: em cima as originais, em baixo as corrigidas.
-
-![Mosaico da correção fotométrica](docs/teste/extra_mosaico.png)
+| cena | iterações | n.º da caixa | x (m) | y (m) | yaw (°) | length (m) | width (m) | height (m) | z (m) |
+|---|---|---|---|---|---|---|---|---|---|
+| `cena_1` | 14 | 0 | -0.242 | 0.052 | 15.3 | 0.260 | 0.179 | 0.140 | 0.000 |
+| `cena_1` |  | 1 | 0.127 | 0.154 | -34.6 | 0.219 | 0.140 | 0.179 | 0.000 |
+| `cena_1` |  | 2 | 0.059 | -0.197 | 60.3 | 0.300 | 0.119 | 0.100 | 0.000 |
+| `cena_2` | 29 | 0 | -0.148 | -0.146 | 70.1 | 0.200 | 0.200 | 0.180 | 0.000 |
+| `cena_2` |  | 1 | 0.252 | -0.076 | 29.9 | 0.240 | 0.160 | 0.119 | 0.000 |
+| `cena_2` |  | 2 | -0.378 | 0.254 | 9.9 | 0.080 | 0.080 | 0.080 | 0.000 |
+| `cena_3` | 24 | 0 | -0.049 | 0.200 | -30.2 | 0.220 | 0.160 | 0.140 | 0.000 |
+| `cena_3` |  | 1 | -0.149 | -0.200 | 44.8 | 0.400 | 0.101 | 0.080 | 0.000 |
+| `cena_3` |  | 2 | 0.351 | -0.151 | -79.8 | 0.120 | 0.120 | 0.119 | 0.000 |
+| `cena_4` | 53 | 0 | -0.122 | 0.005 | 25.1 | 0.160 | 0.120 | 0.080 | 0.200 |
+| `cena_4` |  | 1 | -0.152 | 0.005 | -0.1 | 0.299 | 0.200 | 0.099 | 0.100 |
+| `cena_4` |  | 2 | -0.242 | 0.005 | -0.1 | 0.479 | 0.201 | 0.100 | 0.000 |
+| `cena_5` | 43 | 0 | 0.145 | -0.002 | -21.0 | 0.140 | 0.100 | 0.101 | 0.150 |
+| `cena_5` |  | 1 | 0.147 | -0.002 | -0.5 | 0.278 | 0.199 | 0.150 | 0.000 |
+| `cena_5` |  | 2 | -0.094 | -0.001 | -0.4 | 0.202 | 0.200 | 0.150 | 0.000 |
+| `cena_5` |  | 3 | 0.054 | -0.179 | -1.1 | 0.250 | 0.146 | 0.040 | 0.000 |
 
 <!-- RESULTADOS:FIM -->
